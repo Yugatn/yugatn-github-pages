@@ -69,18 +69,18 @@ footer{border-top-color:#334539}
 <div class="stage" id="stage"><canvas id="game" aria-label="Игровое поле Matrix Runner"></canvas><div class="stage-top"><span id="mode">● РЕАЛЬНОСТЬ</span><span id="distance">0 / 900 м</span></div><div id="effects"></div><div id="overlay"><div class="overlay-inner"><div class="eyebrow" id="overlayTag">СОЕДИНЕНИЕ УСТАНОВЛЕНО</div><h2 id="overlayTitle">ВЫЙДИ ЗА ПРЕДЕЛЫ.</h2><p id="overlayText">Двойной прыжок. Подкат. Рывок.<br>Войди в портал — измени правила на 8 секунд.</p><button id="start" class="primary">НАЧАТЬ ЗАБЕГ <span>↗</span></button><small id="overlayHint">ПРОБЕЛ — ПРЫЖОК · ↓ — ПОДКАТ · SHIFT — РЫВОК</small></div></div><div class="stage-bottom"><span id="dashLabel">РЫВОК ГОТОВ</span><span>YUGATN // RUNNER v2.0</span></div></div>
 <div class="progress"><i id="progress"></i></div><div class="toolbar"><div><span class="key">SPACE / ↑</span> прыжок ×2 <span class="key">S / ↓</span> подкат <span class="key">SHIFT / D</span> рывок</div><button id="restart">↻ ЗАНОВО</button></div></section>
 <div class="touch"><button data-action="slide">↓ ПОДКАТ</button><button data-action="jump">↑ ПРЫЖОК</button><button data-action="dash">⇢ РЫВОК</button></div>
-<section class="info"><article><span class="number">01 / МЕХАНИКА</span><h3>Не останавливайся.</h3><p>Прыгай дважды, скользи под лучами и пробивай преграды рывком. Собирай фрагменты кода.</p></article><article class="portal-info"><span class="number">02 / АНОМАЛИЯ</span><h3>Матрица — твой союзник.</h3><p>Зелёный портал: 8 секунд неуязвимости, высокие прыжки и новое измерение реальности.</p></article><article><span class="number">03 / МОДИФИКАТОРЫ</span><div id="legend"></div></article></section><footer><span>© YUGATN / FOLLOW THE WHITE RABBIT</span><span>5 СЕКТОРОВ · ОДИН ВЫХОД <i>●</i></span></footer></main>
+<section class="info"><article><span class="number">01 / МЕХАНИКА</span><h3>Не останавливайся.</h3><p>Двойной прыжок, подкат под лучами и рывок. Перепрыгивай агентов Матрицы или сбивай их рывком; собирай фрагменты кода.</p></article><article class="portal-info"><span class="number">02 / АНОМАЛИЯ</span><h3>Матрица — твой союзник.</h3><p>Зелёный портал: 8 секунд неуязвимости, высокие прыжки и новое измерение реальности.</p></article><article><span class="number">03 / МОДИФИКАТОРЫ</span><div id="legend"></div></article></section><footer><span>© YUGATN / FOLLOW THE WHITE RABBIT</span><span>5 СЕКТОРОВ · ОДИН ВЫХОД <i>●</i></span></footer></main>
 <script>
 /* --- levels.js --- */
 'use strict';
 window.Runner = window.Runner || {};
 // Patterns use seconds from the beginning of a chunk; safe gaps are independent of FPS.
 Runner.LEVELS = [
- {name:'Неон',color:'#b0ff62',sky:'#07130e',length:900,speed:285,bpm:112,root:110,theme:'city',patterns:[['block'],['beam'],['block','block'],['tower']]},
- {name:'Пустыня данных',color:'#ffc47a',sky:'#171007',length:1100,speed:310,bpm:120,root:146.83,theme:'desert',patterns:[['block','beam'],['tower'],['beam','block'],['block','block']]},
- {name:'Глубокий код',color:'#60dfff',sky:'#071119',length:1250,speed:335,bpm:128,root:130.81,theme:'code',patterns:[['tower','beam'],['beam','block'],['block','tower'],['beam','beam']]},
- {name:'Разлом',color:'#c3a0ff',sky:'#110c20',length:1400,speed:360,bpm:136,root:164.81,theme:'rift',patterns:[['tower','block','beam'],['beam','tower'],['block','beam','block']]},
- {name:'Источник',color:'#f1f7f0',sky:'#111715',length:1600,speed:385,bpm:144,root:196,theme:'source',patterns:[['beam','tower','block'],['tower','beam','tower'],['block','block','beam']]}
+ {name:'Неон',color:'#b0ff62',sky:'#07130e',length:900,speed:285,bpm:112,root:110,theme:'city',patterns:[['block'],['beam'],['agent'],['block','block'],['tower']]},
+ {name:'Пустыня данных',color:'#ffc47a',sky:'#171007',length:1100,speed:310,bpm:120,root:146.83,theme:'desert',patterns:[['block','beam'],['agent'],['tower'],['beam','block'],['block','agent']]},
+ {name:'Глубокий код',color:'#60dfff',sky:'#071119',length:1250,speed:335,bpm:128,root:130.81,theme:'code',patterns:[['tower','beam'],['beam','block'],['agent'],['block','tower'],['agent','block']]},
+ {name:'Разлом',color:'#c3a0ff',sky:'#110c20',length:1400,speed:360,bpm:136,root:164.81,theme:'rift',patterns:[['tower','block','beam'],['agent'],['beam','tower'],['block','agent','block']]},
+ {name:'Источник',color:'#f1f7f0',sky:'#111715',length:1600,speed:385,bpm:144,root:196,theme:'source',patterns:[['beam','tower','block'],['agent','block'],['tower','beam','tower'],['block','agent','beam']]}
 ];
 Runner.Storage = {
  key:'yugatn.runner.v2',
@@ -129,59 +129,60 @@ Runner.Audio = class {
 'use strict';
 Runner.MatrixEffect = class {
  constructor(){
-  // Offscreen canvas keeps the rain independent of the game canvas and cheap to composite.
-  this.canvas=document.createElement('canvas');this.canvas.width=1000;this.canvas.height=420;this.ctx=this.canvas.getContext('2d');
-  this.columns=Array.from({length:72},(_,i)=>({y:(i*71)%700-200,speed:80+(i*37)%165}));
-  this.glyphs='0123456789アイウエオカキクケコサシスセソЮГАТН';this.acc=0;this.fade=0;
+  this.canvas=document.createElement('canvas');this.width=0;this.height=0;this.canvas.width=1000;this.canvas.height=420;this.ctx=this.canvas.getContext('2d');
+  this.columns=[];this.glyphs='0123456789アイウエオカキクケコサシスセソЮГАТН';this.acc=0;this.fade=0;this.resize(1000,420);
  }
- clear(){this.ctx.clearRect(0,0,1000,420);this.fade=0;}
+ resize(width,height){
+  const w=Math.max(320,Math.ceil(width)),h=Math.max(220,Math.ceil(height));if(w===this.width&&h===this.height)return;
+  const previous=this.columns;this.width=w;this.height=h;this.canvas.width=w;this.canvas.height=h;
+  const count=Math.ceil(w/14);this.columns=Array.from({length:count},(_,i)=>previous[i]||({y:(i*71)%(h+280)-120,speed:80+(i*37)%165}));this.acc=0;
+ }
+ clear(){this.ctx.clearRect(0,0,this.width,this.height);this.fade=0;}
  update(dt,active){
   // Activate instantly; dissolve gently after the exact 8-second gameplay buff ends.
   this.fade=active?1:Math.max(0,this.fade-dt/.7);if(!this.fade)return;
-  this.acc+=dt;if(this.acc<1/30)return;const step=this.acc;this.acc=0;
-  const c=this.ctx;c.fillStyle='rgba(0,8,3,.19)';c.fillRect(0,0,1000,420);c.font='13px monospace';
+  this.acc+=dt;if(this.acc<1/30)return;const step=this.acc;this.acc=0;const c=this.ctx,span=this.height+40,rows=Math.ceil(this.height/17)+2;
+  c.fillStyle='rgba(0,8,3,.19)';c.fillRect(0,0,this.width,this.height);c.font='13px monospace';
   this.columns.forEach((col,i)=>{
-   col.y+=col.speed*step;if(col.y>620)col.y=-20;
-   for(let j=0;j<27;j++){
-    const y=((col.y-j*17)%460+460)%460;
-    c.fillStyle=j===0?'#e5ffe9':`rgba(30,255,105,${.12+(1-j/27)*.56})`;
-    c.fillText(this.glyphs[(Math.floor(col.y/17)+j*7+i*3)%this.glyphs.length],i*14,y);
+   col.y+=col.speed*step;if(col.y>this.height+200)col.y=-20;
+   for(let j=0;j<rows;j++){
+    const y=((col.y-j*17)%span+span)%span;
+    c.fillStyle=j===0?'#e5ffe9':`rgba(30,255,105,${.12+(1-j/rows)*.56})`;
+    const glyph=((Math.floor(col.y/17)+j*7+i*3)%this.glyphs.length+this.glyphs.length)%this.glyphs.length;c.fillText(this.glyphs[glyph],i*14,y);
    }
   });
  }
  drawBackground(c,time,bpm){
   if(!this.fade)return;c.save();c.globalAlpha=this.fade;
-  // Rain + tint stay behind foreground gameplay so hazards remain easy to read.
-  const shade=c.createLinearGradient(0,0,0,420);shade.addColorStop(0,'rgba(0,10,4,.60)');shade.addColorStop(.7,'rgba(0,22,8,.45)');shade.addColorStop(1,'rgba(0,8,3,.68)');c.fillStyle=shade;c.fillRect(0,0,1000,420);
-  c.globalAlpha=this.fade*.84;c.drawImage(this.canvas,0,0,1000,420);
-  this.drawWordmark(c,time,bpm);
-  c.restore();
+  // Render in the current logical canvas dimensions: no non-uniform stretch on portrait fallback.
+  const shade=c.createLinearGradient(0,0,0,this.height);shade.addColorStop(0,'rgba(0,10,4,.60)');shade.addColorStop(.7,'rgba(0,22,8,.45)');shade.addColorStop(1,'rgba(0,8,3,.68)');c.fillStyle=shade;c.fillRect(0,0,this.width,this.height);
+  c.globalAlpha=this.fade*.84;c.drawImage(this.canvas,0,0,this.width,this.height);this.drawWordmark(c,time,bpm);c.restore();
  }
  drawWordmark(c,time,bpm){
-  const pulse=.68+.22*Math.sin(time*bpm/60*Math.PI*2),letters=[...'ЮГАТН'],gap=17;
-  // Wide spaced, custom-tracked Cyrillic typography with a framed editorial/tech label.
-  c.save();c.textAlign='left';c.textBaseline='alphabetic';c.font='900 112px "Arial Black", Arial, sans-serif';
-  const widths=letters.map(ch=>c.measureText(ch).width),total=widths.reduce((a,b)=>a+b,0)+gap*(letters.length-1),start=(1000-total)/2,top=128,baseline=235;
-  c.globalAlpha=this.fade*.84;c.fillStyle=`rgba(0,7,3,${.48*pulse})`;c.fillRect(start-35,top,total+70,145);
+  const scale=this.height/420,pulse=.68+.22*Math.sin(time*bpm/60*Math.PI*2),letters=[...'ЮГАТН'],gap=17*scale,w=this.width,h=this.height;
+  // Widely tracked Cyrillic wordmark; measure actual glyph widths to keep its proportions at every aspect ratio.
+  c.save();c.textAlign='left';c.textBaseline='alphabetic';c.font=`900 ${112*scale}px "Arial Black", Arial, sans-serif`;
+  const widths=letters.map(ch=>c.measureText(ch).width),total=widths.reduce((a,b)=>a+b,0)+gap*(letters.length-1),start=(w-total)/2,top=h*.305,baseline=h*.56,panelHeight=h*.423;
+  c.globalAlpha=this.fade*.84;c.fillStyle=`rgba(0,7,3,${.48*pulse})`;c.fillRect(start-35*scale,top,total+70*scale,panelHeight);
   // Technical corner brackets frame the name without boxing it in.
-  c.lineWidth=1.2;c.strokeStyle=`rgba(131,255,177,${.40*pulse})`;c.beginPath();
-  c.moveTo(start-22,top+12);c.lineTo(start-22,top);c.lineTo(start+28,top);c.moveTo(start+total-28,top);c.lineTo(start+total+22,top);c.lineTo(start+total+22,top+12);
-  c.moveTo(start-22,top+132);c.lineTo(start-22,top+144);c.lineTo(start+28,top+144);c.moveTo(start+total-28,top+144);c.lineTo(start+total+22,top+144);c.lineTo(start+total+22,top+132);c.stroke();
-  c.font='bold 10px monospace';c.fillStyle=`rgba(170,255,193,${.76*pulse})`;c.fillText('Y U G A T N   /   DIGITAL ID',start-4,top-9);
-  // Tiny offset highlight and a luminous gradient make the logotype feel like designed signage.
-  let x=start;c.font='900 112px "Arial Black", Arial, sans-serif';c.shadowColor='#26ff78';c.shadowBlur=26;
-  letters.forEach((ch,i)=>{c.fillStyle=`rgba(30,255,111,${.28*pulse})`;c.fillText(ch,x+2,baseline+2);x+=widths[i]+gap;});
-  const ink=c.createLinearGradient(0,baseline-100,0,baseline+8);ink.addColorStop(0,`rgba(235,255,238,${.98*pulse})`);ink.addColorStop(.46,`rgba(132,255,171,${.98*pulse})`);ink.addColorStop(1,`rgba(47,225,115,${.90*pulse})`);
-  x=start;c.shadowBlur=19;c.fillStyle=ink;c.strokeStyle=`rgba(221,255,229,${.75*pulse})`;c.lineWidth=1.1;
+  c.lineWidth=1.2*scale;c.strokeStyle=`rgba(131,255,177,${.40*pulse})`;c.beginPath();
+  c.moveTo(start-22*scale,top+12*scale);c.lineTo(start-22*scale,top);c.lineTo(start+28*scale,top);
+  c.moveTo(start+total-28*scale,top);c.lineTo(start+total+22*scale,top);c.lineTo(start+total+22*scale,top+12*scale);
+  c.moveTo(start-22*scale,top+132*scale);c.lineTo(start-22*scale,top+144*scale);c.lineTo(start+28*scale,top+144*scale);
+  c.moveTo(start+total-28*scale,top+144*scale);c.lineTo(start+total+22*scale,top+144*scale);c.lineTo(start+total+22*scale,top+132*scale);c.stroke();
+  c.font=`bold ${10*scale}px monospace`;c.fillStyle=`rgba(170,255,193,${.76*pulse})`;c.fillText('Y U G A T N   /   DIGITAL ID',start-4*scale,top-9*scale);
+  let x=start;c.font=`900 ${112*scale}px "Arial Black", Arial, sans-serif`;c.shadowColor='#26ff78';c.shadowBlur=26*scale;
+  letters.forEach((ch,i)=>{c.fillStyle=`rgba(30,255,111,${.28*pulse})`;c.fillText(ch,x+2*scale,baseline+2*scale);x+=widths[i]+gap;});
+  const ink=c.createLinearGradient(0,baseline-100*scale,0,baseline+8*scale);ink.addColorStop(0,`rgba(235,255,238,${.98*pulse})`);ink.addColorStop(.46,`rgba(132,255,171,${.98*pulse})`);ink.addColorStop(1,`rgba(47,225,115,${.90*pulse})`);
+  x=start;c.shadowBlur=19*scale;c.fillStyle=ink;c.strokeStyle=`rgba(221,255,229,${.75*pulse})`;c.lineWidth=1.1*scale;
   letters.forEach((ch,i)=>{c.fillText(ch,x,baseline);c.strokeText(ch,x,baseline);x+=widths[i]+gap;});c.shadowBlur=0;
-  // A slim scanline and lower microtype animate with the same beat as the level soundtrack.
-  const scan=top+40+((time*bpm/60*96)%82);c.fillStyle=`rgba(202,255,216,${.22*pulse})`;c.fillRect(start-21,scan,total+42,1);
-  c.font='bold 9px monospace';c.fillStyle=`rgba(134,255,175,${.66*pulse})`;c.fillText('MATRIX ACCESS  //  SYSTEM 01',start-4,top+159);
-  c.strokeStyle=`rgba(60,255,130,${.33*pulse})`;c.beginPath();c.moveTo(start-4,top+166);c.lineTo(start+total+4,top+166);c.stroke();c.restore();
+  const scan=top+40*scale+((time*bpm/60*96)%(82*scale));c.fillStyle=`rgba(202,255,216,${.22*pulse})`;c.fillRect(start-21*scale,scan,total+42*scale,1*scale);
+  c.font=`bold ${9*scale}px monospace`;c.fillStyle=`rgba(134,255,175,${.66*pulse})`;c.fillText('MATRIX ACCESS  //  SYSTEM 01',start-4*scale,top+159*scale);
+  c.strokeStyle=`rgba(60,255,130,${.33*pulse})`;c.beginPath();c.moveTo(start-4*scale,top+166*scale);c.lineTo(start+total+4*scale,top+166*scale);c.stroke();c.restore();
  }
  drawOverlay(c){
   // Faint additive rain touches the full scene; the runner is re-drawn over it and stays crisp.
-  if(!this.fade)return;c.save();c.globalCompositeOperation='screen';c.globalAlpha=this.fade*.17;c.drawImage(this.canvas,0,0,1000,420);c.restore();
+  if(!this.fade)return;c.save();c.globalCompositeOperation='screen';c.globalAlpha=this.fade*.17;c.drawImage(this.canvas,0,0,this.width,this.height);c.restore();
  }
 };
 
@@ -196,7 +197,7 @@ Runner.MatrixEffect = class {
   this.reset(0);this.bind();this.resize();new ResizeObserver(()=>this.resize()).observe($('stage'));this.renderNav();this.renderLegend();this.updateUI();requestAnimationFrame(t=>this.frame(t));
  }
  reset(index){this.levelIndex=index;this.level=Runner.LEVELS[index];this.audio.level=this.level;this.audio.clock=0;this.distance=0;this.score=0;this.hp=4;this.shield=false;this.buffs={};this.matrixTime=0;this.matrix.clear();this.objects=[];this.particles=[];this.items.cursor=0;this.chunk=1.7;this.itemClock=1;this.coinClock=.7;this.portalClock=6;this.patternCursor=0;this.invuln=0;this.dashCD=0;this.dashTime=0;this.slideTime=0;this.shake=0;this.footClock=0;this.currentSpeed=this.level.speed;this.player={x:130,y:297,w:30,h:48,vy:0,jumps:0};this.updateUI();}
- resize(){const r=this.canvas.getBoundingClientRect(),w=this.canvas.offsetWidth||r.width,h=this.canvas.offsetHeight||r.height,dpr=Math.min(2,window.devicePixelRatio||1);this.canvas.width=Math.round(w*dpr);this.canvas.height=Math.round(h*dpr);this.W=Math.max(320,w/Math.max(1,h)*this.H);this.player.x=Math.min(150,this.W*.19);}
+ resize(){const r=this.canvas.getBoundingClientRect(),w=this.canvas.offsetWidth||r.width,h=this.canvas.offsetHeight||r.height,dpr=Math.min(2,window.devicePixelRatio||1),pixelW=Math.round(w*dpr),pixelH=Math.round(h*dpr);if(this.canvas.width!==pixelW)this.canvas.width=pixelW;if(this.canvas.height!==pixelH)this.canvas.height=pixelH;this.W=Math.max(320,Math.round(w/Math.max(1,h)*this.H));this.matrix.resize(this.W,this.H);this.player.x=Math.min(150,this.W*.19);}
  isTelegramContext(){const ua=window.navigator?.userAgent||'',params=(window.location?.search||'')+(window.location?.hash||'');return !!window.Telegram?.WebApp||!!window.TelegramWebviewProxy||!!window.TelegramWebviewProxyProto||/Telegram/i.test(ua)||/tgWebApp(?:Data|Version|Platform)=/i.test(params);}
  isTelegramMobile(){const ua=window.navigator?.userAgent||'',touch=Number(window.navigator?.maxTouchPoints||0)>0&&window.innerWidth<900;return this.isTelegramContext()&&(/Android|iPhone|iPad|iPod|Mobile/i.test(ua)||touch);}
  prepareLaunchMode(){
@@ -241,7 +242,7 @@ Runner.MatrixEffect = class {
  updateUI(){if(!this.player)return;$('best').textContent=Math.floor(this.save.best).toString().padStart(6,'0');$('sector').textContent=String(this.levelIndex+1).padStart(2,'0');$('levelName').textContent=this.level.name.toUpperCase();$('score').textContent=Math.floor(this.score).toString().padStart(6,'0');$('health').textContent=Array.from({length:4},(_,i)=>i<this.hp?'▰':'▱').join(' ');$('distance').textContent=Math.min(this.level.length,Math.floor(this.distance))+' / '+this.level.length+' м';$('progress').style.width=clamp(this.distance/this.level.length*100,0,100)+'%';$('mode').textContent=this.matrixTime>0?'● МАТРИЦА / '+this.matrixTime.toFixed(1)+' С':'● РЕАЛЬНОСТЬ';$('dashLabel').textContent=this.dashCD>0?'РЫВОК / '+this.dashCD.toFixed(1)+' С':'РЫВОК ГОТОВ';const effects=[];if(this.shield)effects.push('◇ ЩИТ');Object.entries(this.buffs).forEach(([k,v])=>{if(v>0)effects.push(Runner.ITEMS[k].icon+' '+v.toFixed(0)+'с');});$('effects').replaceChildren(...effects.map(text=>{const span=document.createElement('span');span.textContent=text;return span;}));}
  burst(x,y,color,count){for(let i=0;i<count&&this.particles.length<140;i++)this.particles.push({x,y,vx:(Math.random()-.5)*230,vy:(Math.random()-.6)*200,life:.3+Math.random()*.4,color});}
  spawnPattern(){const patterns=this.level.patterns,pattern=patterns[this.patternCursor++%patterns.length];const speed=this.level.speed;
-  pattern.forEach((type,i)=>{let w=type==='tower'?36: type==='beam'?88:36,h=type==='tower'?90:type==='beam'?32:43;this.objects.push({kind:'obstacle',type,x:this.W+80+i*speed*1.15,y:type==='beam'?this.ground-68:this.ground-h,w,h});});this.chunk=(pattern.length-1)*1.15+2.1;
+  pattern.forEach((type,i)=>{const w=type==='agent'?48:type==='tower'?36:type==='beam'?88:36,h=type==='agent'?82:type==='tower'?90:type==='beam'?32:43;this.objects.push({kind:'obstacle',type,x:this.W+80+i*speed*1.15,y:type==='beam'?this.ground-68:this.ground-h-(type==='agent'?4:0),w,h,phase:Math.random()*Math.PI*2});});this.chunk=(pattern.length-1)*1.15+2.1;
  }
  hit(o){if(this.matrixTime>0||this.invuln>0)return;if(this.dashTime>0){o.dead=true;this.burst(o.x,o.y,this.level.color,15);return;}o.dead=true;if(this.shield){this.shield=false;this.invuln=.6;this.audio.sfx('item');return;}this.hp--;this.invuln=1.3;this.shake=.25;this.audio.sfx('hit');this.burst(this.player.x,this.player.y,'#ff667a',18);if(this.hp<=0)this.finish(false);}
  finish(success){this.save.best=Math.max(this.save.best,Math.floor(this.score));if(success&&this.levelIndex<4)this.save.unlocked=Math.max(this.save.unlocked,this.levelIndex+1);Runner.Storage.save(this.save);this.renderNav();this.updateUI();if(!success){this.state='dead';this.show('СОЕДИНЕНИЕ ПОТЕРЯНО','Очки: '+Math.floor(this.score)+'. Попробуй подкат под лучами и рывок сквозь преграды.','ЕЩЁ ПОПЫТКА','ЦЕЛОСТНОСТЬ 0%');}else{this.audio.sfx('win');this.state=this.levelIndex===4?'won':'levelEnd';this.show(this.state==='won'?'ТЫ ВНЕ СИСТЕМЫ.':'СЕКТОР ПРОЙДЕН',this.state==='won'?'Все пять секторов позади. Очки: '+Math.floor(this.score):'Следующий сектор: '+Runner.LEVELS[this.levelIndex+1].name+'. Прогресс сохранён.',this.state==='won'?'НОВЫЙ ЗАБЕГ':'СЛЕДУЮЩИЙ СЕКТОР','ПРОТОКОЛ ВЫПОЛНЕН');}}
@@ -256,7 +257,7 @@ Runner.MatrixEffect = class {
   this.chunk-=dt;if(this.chunk<=0)this.spawnPattern();this.itemClock-=dt;if(this.itemClock<=0){this.items.spawn(this.W+60);this.itemClock=3.0;}
   this.coinClock-=dt;if(this.coinClock<=0){for(let i=0;i<4;i++)this.objects.push({kind:'coin',x:this.W+50+i*28,y:this.ground-85-Math.sin(i/3*Math.PI)*20,w:10,h:10});this.coinClock=2.5;}
   this.portalClock-=dt;if(this.portalClock<=0){this.objects.push({kind:'portal',x:this.W+120,y:this.ground-170,w:48,h:112});this.portalClock=13;}
-  for(const o of this.objects){o.x-=dx;if(this.active('magnet')&&(o.kind==='coin'||o.kind==='item')){const ax=p.x-o.x,ay=p.y+15-o.y;if(Math.hypot(ax,ay)<210){o.x+=ax*dt*7;o.y+=ay*dt*7;}}
+  for(const o of this.objects){o.x-=dx;if(o.kind==='obstacle'&&o.type==='agent')o.y=this.ground-o.h-4+Math.sin(this.time*4+(o.phase||0))*4;if(this.active('magnet')&&(o.kind==='coin'||o.kind==='item')){const ax=p.x-o.x,ay=p.y+15-o.y;if(Math.hypot(ax,ay)<210){o.x+=ax*dt*7;o.y+=ay*dt*7;}}
    const collision=p.x<o.x+o.w&&p.x+p.w>o.x&&p.y<o.y+o.h&&p.y+p.h>o.y;
    if(collision&&!o.dead){if(o.kind==='obstacle')this.hit(o);else if(o.kind==='portal'){o.dead=true;this.matrixTime=8;this.matrix.update(1/30,true);this.audio.sfx('portal');this.burst(p.x,p.y,'#76ff95',25);}else{o.dead=true;this.items.collect(o);}}
    if(this.state!=='playing')break;
@@ -275,15 +276,33 @@ Runner.MatrixEffect = class {
   for(let i=-1;i<W/90+2;i++){const x=i*90-drift,h=40+((i+30)*37%140);c.beginPath();if(level.theme==='desert'){c.moveTo(x-50,345);c.lineTo(x+40,220-h*.3);c.lineTo(x+140,345);}else if(level.theme==='rift'){c.moveTo(x+40,100);c.lineTo(x,220);c.lineTo(x+70,300);c.lineTo(x+35,345);}else{c.rect(x,345-h-45,65,h+45);if(level.theme==='code'){for(let k=0;k<6;k++)c.rect(x+10,320-h+k*19,18,5);}else{c.rect(x+10,320-h,8,h);}}c.fill();c.stroke();}
   const haze=c.createLinearGradient(0,170,0,350);haze.addColorStop(0,level.color+'00');haze.addColorStop(1,level.color+'12');c.fillStyle=haze;c.fillRect(0,170,W,180);
   c.strokeStyle=level.color+'17';for(let y=105;y<345;y+=40){c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke();}
-  c.save();c.scale(W/1000,1);this.matrix.drawBackground(c,t,level.bpm);c.restore();
+  this.matrix.drawBackground(c,t,level.bpm);
   c.save();if(this.shake)c.translate(Math.sin(t*130)*4,Math.cos(t*110)*3);const floorGlow=c.createLinearGradient(0,this.ground,0,H);floorGlow.addColorStop(0,green+'18');floorGlow.addColorStop(.3,green+'08');floorGlow.addColorStop(1,green+'00');c.fillStyle=floorGlow;c.fillRect(0,this.ground,W,H-this.ground);c.shadowColor=green;c.shadowBlur=12;c.strokeStyle=green;c.lineWidth=1.5;c.beginPath();c.moveTo(0,this.ground);c.lineTo(W,this.ground);c.stroke();c.shadowBlur=0;
   c.strokeStyle=green+'2c';for(let x=-80;x<W+80;x+=55){const v=x-(this.distance*15)%55;c.beginPath();c.moveTo(v,345);c.lineTo(v-45,420);c.stroke();}for(const y of [358,380,413]){c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke();}
-  for(const o of this.objects){if(o.x>W+100)continue;c.save();if(o.kind==='obstacle'){c.strokeStyle=green;c.fillStyle=this.matrixTime>0?'#063820':'#14221b';c.lineWidth=2;c.shadowColor=green;c.shadowBlur=9;c.fillRect(o.x,o.y,o.w,o.h);c.strokeRect(o.x,o.y,o.w,o.h);c.shadowBlur=0;c.strokeStyle=green+'60';for(let k=6;k<o.w;k+=12){c.beginPath();c.moveTo(o.x+k,o.y+4);c.lineTo(o.x+k-5,o.y+o.h-4);c.stroke();}if(o.type==='beam'){c.fillStyle='#ffb16c';c.fillRect(o.x,o.y+o.h-4,o.w,3);}}
+  for(const o of this.objects){if(o.x>W+100)continue;c.save();if(o.kind==='obstacle'){if(o.type==='agent')this.drawAgent(c,o,green,t);else{c.strokeStyle=green;c.fillStyle=this.matrixTime>0?'#063820':'#14221b';c.lineWidth=2;c.shadowColor=green;c.shadowBlur=9;c.fillRect(o.x,o.y,o.w,o.h);c.strokeRect(o.x,o.y,o.w,o.h);c.shadowBlur=0;c.strokeStyle=green+'60';for(let k=6;k<o.w;k+=12){c.beginPath();c.moveTo(o.x+k,o.y+4);c.lineTo(o.x+k-5,o.y+o.h-4);c.stroke();}if(o.type==='beam'){c.fillStyle='#ffb16c';c.fillRect(o.x,o.y+o.h-4,o.w,3);}}}
    else if(o.kind==='portal'){c.translate(o.x+o.w/2,o.y+o.h/2);c.shadowColor='#6cff9a';c.shadowBlur=20;c.strokeStyle='#6cff9a';c.lineWidth=3;c.beginPath();c.ellipse(0,0,23+Math.sin(t*4)*2,56,0,0,Math.PI*2);c.stroke();c.lineWidth=1;c.beginPath();c.ellipse(0,0,15,45,0,0,Math.PI*2);c.stroke();c.shadowBlur=0;c.fillStyle='#8affb8';c.font='11px monospace';c.textAlign='center';c.fillText('8s',0,4);}
    else if(o.kind==='coin'){c.translate(o.x+5,o.y+5);c.rotate(Math.PI/4);const pulse=1+Math.sin(t*8+o.x*.03)*.25;c.shadowColor=green;c.shadowBlur=14;c.fillStyle=green;c.fillRect(-3*pulse,-3*pulse,6*pulse,6*pulse);c.shadowBlur=0;}else{const item=Runner.ITEMS[o.type],pulse=1+Math.sin(t*7+o.x*.02)*.12;c.strokeStyle=item.color;c.fillStyle='#101c18';c.lineWidth=1.5;c.shadowColor=item.color;c.shadowBlur=12;c.beginPath();c.arc(o.x+13,o.y+13,15*pulse,0,Math.PI*2);c.fill();c.stroke();c.shadowBlur=0;c.fillStyle=item.color;c.font='bold 17px monospace';c.textAlign='center';c.fillText(item.icon,o.x+13,o.y+19);}c.restore();}
   for(const s of this.particles){c.globalAlpha=clamp(s.life*3,0,1);c.strokeStyle=s.color;c.lineWidth=2;c.beginPath();c.moveTo(s.x,s.y);c.lineTo(s.x-s.vx*.035,s.y-s.vy*.035);c.stroke();}c.globalAlpha=1;c.restore();
   // A faint additive rain touches the full scene; redraw the runner in front so the avatar stays crisp.
-  c.save();c.scale(W/1000,1);this.matrix.drawOverlay(c);c.restore();this.drawPlayer(c,green);
+  this.matrix.drawOverlay(c);this.drawPlayer(c,green);
+ }
+ drawAgent(c,o,accent,t){
+  // A distinct Matrix Agent hazard: dark suit, pale face, round shades and a subtle hover.
+  c.save();c.translate(o.x,o.y);c.shadowColor=accent;c.shadowBlur=10;c.lineWidth=1.5;c.lineJoin='round';c.lineCap='round';
+  c.fillStyle='rgba(94,255,145,.11)';c.strokeStyle=accent+'88';c.beginPath();c.ellipse(24,79,19,3,0,0,Math.PI*2);c.fill();c.stroke();
+  c.fillStyle='#050807';c.strokeStyle='#d6e3da';c.beginPath();c.moveTo(14,56);c.lineTo(23,58);c.lineTo(21,76);c.lineTo(14,77);c.closePath();c.moveTo(25,58);c.lineTo(34,56);c.lineTo(35,77);c.lineTo(28,76);c.closePath();c.fill();c.stroke();
+  c.fillStyle='#111613';c.beginPath();c.moveTo(12,31);c.lineTo(5,39);c.lineTo(8,68);c.lineTo(19,70);c.lineTo(24,59);c.lineTo(29,70);c.lineTo(40,68);c.lineTo(43,39);c.lineTo(36,31);c.closePath();c.fill();c.stroke();
+  // White shirt and narrow tie create the classic suited silhouette.
+  c.fillStyle='#d7e2db';c.strokeStyle='#d7e2db';c.beginPath();c.moveTo(17,30);c.lineTo(24,35);c.lineTo(31,30);c.lineTo(29,54);c.lineTo(24,60);c.lineTo(19,54);c.closePath();c.fill();
+  c.fillStyle='#111613';c.beginPath();c.moveTo(22,34);c.lineTo(26,34);c.lineTo(27,51);c.lineTo(24,56);c.lineTo(21,51);c.closePath();c.fill();
+  c.strokeStyle='#a8c8b2';c.lineWidth=1.1;c.beginPath();c.moveTo(17,31);c.lineTo(22,43);c.lineTo(24,35);c.moveTo(31,31);c.lineTo(26,43);c.moveTo(10,39);c.lineTo(5,51);c.lineTo(10,56);c.moveTo(38,39);c.lineTo(43,49);c.lineTo(39,54);c.stroke();
+  // Face, dark hair and glossy round lenses; all assets are vector-drawn on the game canvas.
+  c.fillStyle='#c4cbc6';c.strokeStyle='#e6f1ea';c.lineWidth=1.4;c.beginPath();c.ellipse(24,16,11,14,0,0,Math.PI*2);c.fill();c.stroke();
+  c.fillStyle='#101311';c.beginPath();c.moveTo(13,14);c.lineTo(14,5);c.lineTo(20,2);c.lineTo(31,4);c.lineTo(35,12);c.lineTo(32,10);c.lineTo(16,10);c.closePath();c.fill();
+  c.shadowBlur=0;c.fillStyle='#020504';c.strokeStyle=accent;c.lineWidth=1.4;c.beginPath();c.arc(19,16,4.3,0,Math.PI*2);c.arc(29,16,4.3,0,Math.PI*2);c.fill();c.stroke();
+  c.beginPath();c.moveTo(23.3,16);c.lineTo(24.7,16);c.moveTo(14.7,14);c.lineTo(12,12);c.moveTo(33.3,14);c.lineTo(36,12);c.stroke();
+  c.strokeStyle='#eaffef';c.lineWidth=.8;c.beginPath();c.moveTo(17,13.5);c.lineTo(18.5,13);c.moveTo(27,13.5);c.lineTo(28.5,13);c.stroke();
+  c.font='bold 7px monospace';c.textAlign='center';c.fillStyle=accent;c.fillText('AGENT',24,-3);c.restore();
  }
  drawPlayer(c,color){
   const p=this.player,t=this.time;if(this.invuln>0&&Math.floor(t*18)%2)return;
@@ -291,9 +310,15 @@ Runner.MatrixEffect = class {
   // Afterimages and bright silhouette preserve an easy-to-track avatar at high speed.
   if(this.dashTime>0){c.fillStyle=actor+'28';for(let i=1;i<5;i++)c.fillRect(-i*15,4,p.w,p.h-4);}
   if(this.shield||this.matrixTime>0){c.strokeStyle=this.matrixTime>0?'#70ffae':'#6bcfff';c.lineWidth=1.5;c.beginPath();c.ellipse(15,p.h/2,29,p.h/2+13,0,0,Math.PI*2);c.stroke();c.strokeStyle=actor;c.lineWidth=2.3;}
-  if(p.h<40){c.strokeRect(-4,3,40,19);c.fillStyle=actor;c.fillRect(25,8,7,3);}
-  else{
-   c.strokeRect(7,0,19,18);c.fillStyle=actor;c.fillRect(19,6,7,3);c.fillRect(10,3,4,2);
+  if(p.h<40){
+   c.strokeRect(-4,3,40,19);c.fillStyle='#020605';c.strokeStyle=actor;c.lineWidth=1.2;c.beginPath();c.arc(24,11,3.2,0,Math.PI*2);c.arc(32,11,3.2,0,Math.PI*2);c.fill();c.stroke();c.beginPath();c.moveTo(27.2,11);c.lineTo(28.8,11);c.stroke();
+  }else{
+   c.fillStyle='#07140e';c.fillRect(7,0,19,18);c.strokeStyle=actor;c.lineWidth=2.3;c.strokeRect(7,0,19,18);
+   // Round black lenses, fine neon rims, bridge and tiny reflections: the runner's signature shades.
+   c.shadowBlur=0;c.fillStyle='#020605';c.strokeStyle=actor;c.lineWidth=1.25;c.beginPath();c.arc(12,8,4.2,0,Math.PI*2);c.arc(22,8,4.2,0,Math.PI*2);c.fill();c.stroke();
+   c.beginPath();c.moveTo(16.2,8);c.lineTo(17.8,8);c.moveTo(8,7);c.lineTo(7,6);c.moveTo(26,7);c.lineTo(28,6);c.stroke();
+   c.strokeStyle='#e6fff0';c.lineWidth=.8;c.beginPath();c.moveTo(10,5);c.lineTo(11.5,4.5);c.moveTo(20,5);c.lineTo(21.5,4.5);c.stroke();
+   c.shadowColor=actor;c.shadowBlur=5;c.strokeStyle=actor;c.lineWidth=2.3;
    const run=p.jumps===0?Math.sin(t*24)*9:5,arm=Math.cos(t*24)*5;
    c.beginPath();c.moveTo(15,19);c.lineTo(15,32);c.moveTo(15,22);c.lineTo(4-arm*.35,27+arm*.35);c.moveTo(15,22);c.lineTo(26+arm*.35,27-arm*.35);
    c.moveTo(15,32);c.lineTo(8+run,45);c.lineTo(2+run,46);c.moveTo(15,32);c.lineTo(21-run,45);c.lineTo(28-run,46);c.stroke();
