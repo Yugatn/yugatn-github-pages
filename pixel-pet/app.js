@@ -40,6 +40,7 @@ const STAGES = [
   { name: 'Взрослый',  xp: 360,  age: 56,  emoji: '🌳' },
   { name: 'Мудрец',    xp: 660,  age: 130, emoji: '✨' },
   { name: 'Легенда',   xp: 1100, age: 260, emoji: '👑' },
+  { name: 'Старость',  xp: 1600, age: 400, emoji: '🌙' },
 ];
 
 /* ---------------- ОДЕЖДА ---------------- */
@@ -423,7 +424,10 @@ let audioCtx = null;
 function defaultPet() {
   const now = Date.now();
   return {
-    v: 1,
+    v: 2,
+    generation: 1,
+    legacy: { coins: 0, skills: {}, items: [] },
+    lastDeathAt: 0,
     name: '',
     born: now,
     xp: 0,
@@ -437,6 +441,9 @@ function defaultPet() {
     outfit: { hat: null, shirt: 'tee', pants: 'shorts', glasses: null, acc: null },
     owned: ['tee', 'shorts'],
     room: 'room',
+    skills: { logic: 0, memory: 0, comm: 0, empathy: 0, creativity: 0, focus: 0 },
+    friendCtx: { met: false, friend: null, invites: 0, callsTotal: 0, chatsTotal: 0 },
+    gameLog: [],
     sleeping: false,
     sleepStart: 0,
     poops: [],
@@ -516,7 +523,35 @@ function beep(freq = 440, dur = 0.07, type = 'square', vol = 0.05) {
     o.stop(audioCtx.currentTime + dur);
   } catch (e) {}
 }
-window.__tamaBeep = function (f, d) { beep(f, d, 'square', 0.035); };
+window.__tamaBeep = function (f, d, type) { beep(f, d, type || 'square', 0.035); };
+
+/* мост для модулей навыков и друзей */
+window.TamaHooks = {
+  paintTo: (svg, p, face) => {
+    svg.setAttribute('viewBox', '0 0 24 19');
+    svg.setAttribute('preserveAspectRatio', 'xMidYMax meet');
+    svg.innerHTML = rectsToSvg(buildPet(p, face || 'idle'));
+  },
+  legacySkills: () => {
+    const out = {};
+    Object.keys(pet.skills || {}).forEach(k => {
+      out[k] = Math.round((pet.skills[k] || 0) * 0.4);
+    });
+    return out;
+  },
+  skillIcon: (id) => {
+    const map = { logic: '🧠', memory: '💡', comm: '🗣', empathy: '🤝', creativity: '🎨', focus: '🧘' };
+    return map[id] || '✨';
+  },
+  bornWith: (data) => bornWith(data),
+  reincarnate: (data) => reincarnate(data),
+  getPet: () => pet,
+  addCoins, addXp, addStat, questProgress, logSay, toast, modal, melody, setFace,
+  save: (f) => save(f), renderAll: () => renderAll(),
+  stageIndex: () => stageIndex(),
+  stageName: (i) => (STAGES[i] || STAGES[0]).name,
+  beep: (f, d, t) => beep(f, d, t || 'square', 0.04),
+};
 
 function melody(notes) {
   notes.forEach((n, i) => setTimeout(() => beep(n, 0.09, 'square', 0.045), i * 90));
@@ -977,6 +1012,9 @@ function tick() {
   if (!pet.sleeping && pet.poopTimer > 5400) { pet.poopTimer = 0; spawnPoop(false); }
   if (pet.poops.length) addStat('clean', -0.02 * perMin * pet.poops.length);
 
+  // старость и перерождение
+  checkOldAge();
+
   // задания дня
   ensureQuest();
 
@@ -994,6 +1032,184 @@ function ensureQuest() {
     pet.quest = { day: dk, id: q.id, text: q.text, need: q.need, val: 0, coins: q.coins, xp: q.xp, done: false };
     renderHome();
   }
+}
+
+/* =========================================================
+   ЖИЗНЕННЫЙ ЦИКЛ: РОЖДЕНИЕ, СТАРОСТЬ, ПЕРЕРОЖДЕНИЕ
+   ========================================================= */
+const OLD_AGE_STAGE = 6; // индекс этапа «Старость»
+
+function bornWith(data) {
+  applyAppearance(data);
+  pet.created = true;
+  pet.born = Date.now();
+  pet.generation = 1;
+  pet.fullLives = 0;
+  pet.stats = { hunger: 82, energy: 88, mood: 90, clean: 88 };
+  pet.xp = 0;
+  pet.coins = 40;
+  pet.skills = { logic: 0, memory: 0, comm: 0, empathy: 0, creativity: 0, focus: 0 };
+  pet.friendCtx = { met: false, friend: null, invites: 0, callsTotal: 0, chatsTotal: 0 };
+  pet.poops = [];
+  pet.sleeping = false;
+  pet.room = 'room';
+  pet.log = [];
+  pet.quest = null;
+  logSay('Появился на свет: ' + pet.name + '.');
+  setFace('happy', 2600);
+  melody([523, 659, 784, 1046]);
+  ensureQuest();
+  renderAll();
+  save(true);
+  if (window.Rooms && Rooms.current !== 'room') goRoom('room');
+  setTimeout(() => bubble('Привет! Я родился 🐣'), 800);
+}
+
+function reincarnate(data) {
+  // что переходит в новое поколение
+  const keep = {
+    coins: Math.round(pet.coins * 0.5) + 20,
+    skills: {},
+    items: pet.owned.slice(),
+    generation: (pet.generation || 1) + 1,
+    fullLives: (pet.fullLives || 0) + 1,
+  };
+  Object.keys(pet.skills || {}).forEach(k => {
+    keep.skills[k] = Math.round((pet.skills[k] || 0) * 0.4);
+  });
+
+  // память о друге (доверие переносится частично)
+  const oldFriend = pet.friendCtx && pet.friendCtx.friend
+    ? Object.assign({}, pet.friendCtx.friend, { trust: Math.round(pet.friendCtx.friend.trust * 0.6) })
+    : null;
+
+  pet.generation = keep.generation;
+  pet.fullLives = keep.fullLives;
+  pet.legacy = { coins: keep.coins, skills: keep.skills, items: keep.items };
+  applyAppearance(data);
+  pet.born = Date.now();
+  pet.xp = 0;
+  pet.coins = keep.coins;
+  pet.skills = Object.assign({ logic: 0, memory: 0, comm: 0, empathy: 0, creativity: 0, focus: 0 }, keep.skills);
+  pet.friendCtx = oldFriend
+    ? { met: true, friend: Object.assign({}, oldFriend, { lastTalk: 0 }), invites: 0, callsTotal: 0, chatsTotal: 0 }
+    : { met: false, friend: null, invites: 0, callsTotal: 0, chatsTotal: 0 };
+  pet.stats = { hunger: 85, energy: 90, mood: 95, clean: 90 };
+  pet.poops = [];
+  pet.sleeping = false;
+  pet.room = 'room';
+  pet.log = [];
+  pet.quest = null;
+  pet.sleepStart = 0;
+
+  logSay(`Перерождение! Поколение ${pet.generation}. Наследие: ${keep.coins}◉ и навыки.`);
+  melody([392, 523, 659, 784, 1046, 1318]);
+  setFace('happy', 3000);
+  ensureQuest();
+  renderAll();
+  save(true);
+  if (window.Rooms && Rooms.current !== 'room') goRoom('room');
+  setTimeout(() => bubble('Новая жизнь, поколение ' + pet.generation + ' 🌱'), 700);
+}
+
+function applyAppearance(data) {
+  if (data.name) pet.name = data.name;
+  if (data.species) pet.species = data.species;
+  if (data.colors) pet.colors = { body: data.colors.body, accent: data.colors.accent };
+  if (data.eyes) pet.eyes = data.eyes;
+  pet.blush = !!data.blush;
+  pet.freckles = !!data.freckles;
+}
+
+function isOld() {
+  return stageIndex() >= OLD_AGE_STAGE;
+}
+
+/* старость: показываем итоги жизни, предлагаем перерождение */
+let oldShown = false;
+function checkOldAge() {
+  if (!isOld() || oldShown || !pet.created) return;
+  oldShown = true;
+  logSay('Прожита жизнь. Можно переродиться.');
+  showLifeSummary();
+}
+
+function lifeTotals() {
+  const sk = pet.skills || {};
+  const best = Object.entries(sk).sort((a, b) => b[1] - a[1])[0] || ['logic', 0];
+  const icon = { logic: '🧠', memory: '💡', comm: '🗣', empathy: '🤝', creativity: '🎨', focus: '🧘' };
+  return {
+    generation: pet.generation || 1,
+    days: Math.floor(ageHours() / 24),
+    coins: pet.coins,
+    items: pet.owned.length,
+    friend: pet.friendCtx && pet.friendCtx.friend ? pet.friendCtx.friend.name : null,
+    bestSkill: (icon[best[0]] || '') + ' ' + Math.round(best[1]),
+  };
+}
+
+function showLifeSummary() {
+  const t = lifeTotals();
+  modal('🌙 Старость', `
+    Питомец прожил долгую жизнь.<br><br>
+    Поколение: <b>${t.generation}</b><br>
+    Возраст: <b>${t.days} дн.</b> · Опыт: <b>${Math.round(pet.xp)}</b><br>
+    Лучший навык: <b>${t.bestSkill}</b><br>
+    Друзей рядом: <b>${t.friend || '—'}</b><br><br>
+    <b>Перерождение</b> начнёт новую жизнь с новой внешностью: перейдёт половина монет,
+    40% навыков, весь гардероб — и друг будет помнить о вас.
+  `, [
+    { label: 'Позже' },
+    { label: 'Переродиться 🔄', primary: true, onClick: () => openRebirth() },
+  ]);
+}
+
+let pendingOverlay = null;
+
+function openRebirth() {
+  if (!window.Birth) return;
+  // закрываем возможные оверлеи игры
+  if (window.Skills) Skills.close();
+  document.getElementById('gameOverlay')?.classList.remove('on');
+  document.getElementById('bathOverlay')?.classList.remove('on');
+
+  // сначала — траурный кадр с прошлым питомцем
+  let ov = document.getElementById('passingOverlay');
+  if (ov) ov.remove();
+  ov = document.createElement('div');
+  ov.id = 'passingOverlay';
+  ov.className = 'overlay passing';
+  const t = lifeTotals();
+  ov.innerHTML = `
+    <div class="passing-box fadein">
+      <div class="passing-stars">✦ ✧ ✦</div>
+      <div class="passing-name">${pet.name || 'Питомец'}</div>
+      <div class="passing-line">прожил(а) ${t.days} дн. и оставил(а) след</div>
+      <div class="passing-svg" id="passingSvg"></div>
+      <div class="passing-line small">поколение ${t.generation} завершено</div>
+      <button class="btn primary" id="passingNext">Продолжить →</button>
+    </div>`;
+  document.getElementById('app').appendChild(ov);
+  requestAnimationFrame(() => ov.classList.add('on'));
+
+  const holder = ov.querySelector('#passingSvg');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 19');
+  svg.setAttribute('shape-rendering', 'crispEdges');
+  svg.setAttribute('class', 'passing-pet');
+  holder.appendChild(svg);
+  paint(svg, pet, 'sleep');
+
+  ov.querySelector('#passingNext').onclick = () => {
+    ov.classList.remove('on');
+    setTimeout(() => ov.remove(), 400);
+    Birth.open('rebirth', { draft: Birth.random(), onDone: () => { oldShown = false; } });
+  };
+}
+
+function openBirth() {
+  if (!window.Birth) return;
+  Birth.open('birth', { onDone: () => { oldShown = false; } });
 }
 
 /* =========================================================
@@ -1092,7 +1308,8 @@ function renderHud() {
   document.getElementById('petName').textContent = pet.name || 'Питомец';
   const st = STAGES[stageIndex()];
   const sp = SPECIES.find(s => s.id === pet.species);
-  document.getElementById('petSub').textContent = `${st.name} · ${sp ? sp.name : ''}`;
+  document.getElementById('petSub').textContent =
+    `${st.name} · ${sp ? sp.name : ''}` + (pet.generation > 1 ? ` · пок. ${pet.generation}` : '');
   document.getElementById('coins').textContent = pet.coins;
   const d = new Date();
   document.getElementById('clock').textContent =
@@ -1489,6 +1706,8 @@ function renderAll() {
   renderCare();
   renderStyle();
   renderDay();
+  if (window.Skills) Skills.renderSkillsPanel();
+  if (window.Friend) Friend.renderFriendPanel();
 }
 
 /* =========================================================
@@ -1509,6 +1728,8 @@ function bindUI() {
       if (t.dataset.tab === 'style') { renderStyle(); }
       if (t.dataset.tab === 'day') { renderDay(); }
       if (t.dataset.tab === 'care') { renderCare(); }
+      if (t.dataset.tab === 'skills' && window.Skills) { Skills.renderSkillsPanel(); }
+      if (t.dataset.tab === 'friend' && window.Friend) { Friend.renderFriendPanel(); }
     };
   });
 
@@ -1521,6 +1742,8 @@ function bindUI() {
       if (a === 'clean') actClean();
       if (a === 'sleep') actSleepToggle();
       if (a === 'pet') actPet();
+      if (a === 'meet') { if (window.Friend) Friend.meet(); }
+      if (a === 'study') { if (window.Skills) Skills.startGame('riddle'); }
     };
   });
 
@@ -1555,15 +1778,29 @@ function bindUI() {
       { label: 'Сбросить', primary: true, onClick: () => {
           const nm = pet.name;
           localStorage.removeItem(SAVE_KEY);
+          const gen = pet.generation || 1;
           pet = defaultPet();
-          pet.name = nm;
-          pet.created = true;
-          pet.born = Date.now();
-          logSay('Новая жизнь началась!');
-          renderAll(); save(true);
-          toast('Новый питомец ждёт заботы');
+          pet.generation = 1;
+          pet.name = '';
+          pet.created = false;
+          save(true);
+          renderAll();
+          setTimeout(() => openBirth(), 300);
+          toast('Выбери, кто появится на свет');
         } }
     ]);
+  };
+
+  const rb = document.getElementById('rebirthBtn');
+  if (rb) rb.onclick = () => {
+    if (stageIndex() < OLD_AGE_STAGE) {
+      modal('Перерождение', `Переродиться можно в старости (этап «${STAGES[OLD_AGE_STAGE].name}»).<br>
+        Сейчас питомец на этапе «${STAGES[stageIndex()].name}».<br><br>
+        Прогресс идёт от опыта и времени: до старости нужно ${STAGES[OLD_AGE_STAGE].xp} xp и ${STAGES[OLD_AGE_STAGE].age} ч возраста.`,
+        [{ label: 'Понятно', primary: true }]);
+      return;
+    }
+    showLifeSummary();
   };
 
   const finishBtn = document.getElementById('tgFinish');
@@ -1632,16 +1869,15 @@ function boot() {
   ensureQuest();
 
   if (!pet.created) {
-    pet.created = true;
-    pet.born = Date.now();
-    logSay('Питомец появился на свет!');
-    setTimeout(() => askName(), 500);
+    setTimeout(() => openBirth(), 400);
   } else {
     tickOffline(pet.lastSeen);
   }
 
   initStars();
   initRooms();
+  if (window.Skills) Skills.ensureSkills(pet);
+  if (window.Friend) Friend.ensureFriendData(pet);
   bindUI();
   renderAll();
   renderStyle();
