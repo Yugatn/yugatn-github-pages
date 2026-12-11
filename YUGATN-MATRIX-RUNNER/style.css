@@ -1,0 +1,60 @@
+*{box-sizing:border-box} :root{color-scheme:dark;--green:#b0ff62;--muted:#7e8a85;--line:#27312c}body{margin:0;background:#080c0b;color:#edf4ee;font:12px 'Courier New',monospace}button,a{-webkit-tap-highlight-color:transparent}button{font:inherit;color:inherit;background:none;border:1px solid var(--line);cursor:pointer;padding:10px 14px}button:hover{border-color:var(--green);color:var(--green)}button:focus-visible,a:focus-visible{outline:2px solid var(--green);outline-offset:3px}.shell{max-width:1240px;margin:auto;padding:0 38px}header{height:86px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.brand{font-weight:bold;font-size:21px;letter-spacing:2px;text-decoration:none;color:white}.brand span{color:var(--green)}.brand .thin{font-size:10px;color:var(--muted);font-weight:normal;letter-spacing:1px}.online{display:flex;align-items:center;gap:15px;font-size:10px;letter-spacing:1px;color:var(--muted)}.online i{width:5px;height:5px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}.online button{font-size:10px}.title{display:flex;align-items:center;justify-content:space-between;padding:38px 0 28px}.eyebrow{font-size:10px;letter-spacing:2px;color:var(--green)}h1{font-family:Arial,sans-serif;font-weight:900;letter-spacing:-3px;font-size:58px;line-height:1;margin:14px 0}h1 span{color:var(--green)}.title p{color:var(--muted);font-size:12px}.record{text-align:right;color:var(--muted);font-size:10px;letter-spacing:1px}.record strong{display:block;color:#e6efe8;font-size:31px;letter-spacing:3px;margin:9px 0}.record span{font-size:8px}nav{display:flex;border:1px solid var(--line);border-bottom:0}nav button{flex:1;border:0;border-right:1px solid var(--line);text-align:left;color:var(--muted);font-size:10px;padding:15px}nav button.active{color:var(--green);background:#b0ff620a;box-shadow:inset 0 2px var(--green)}nav button:disabled{opacity:.45;cursor:not-allowed}.console{border:1px solid var(--line);background:#090e0c}.hud{display:flex;align-items:center;gap:55px;padding:17px 22px;border-bottom:1px solid var(--line)}.hud small{display:block;font-size:9px;letter-spacing:1px;color:var(--muted);margin-bottom:7px}.hud small b{color:var(--green)}.hud strong{font-size:16px;letter-spacing:2px}.hud .green{color:var(--green)}.score{margin-left:auto;text-align:right}.hud button{border:0;font-size:20px}.stage{position:relative;height:390px;overflow:hidden;background:#060a08;touch-action:none}canvas{display:block;width:100%;height:100%}.stage-top,.stage-bottom{position:absolute;left:22px;right:22px;display:flex;justify-content:space-between;pointer-events:none;font-size:9px;letter-spacing:1px;color:#83988b}.stage-top{top:18px}.stage-top #mode{color:var(--green)}.stage-bottom{bottom:14px;font-size:8px}.progress{height:3px;background:#263329}.progress i{display:block;background:var(--green);width:0;height:100%;box-shadow:0 0 10px #b0ff6266}.toolbar{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;color:var(--muted);font-size:10px}.key{color:#d0d9d2;border:1px solid #394139;padding:4px 5px;margin:0 5px 0 12px}.toolbar button{font-size:10px;border:0}#overlay{position:absolute;inset:0;display:grid;place-items:center;background:#050a07a8;backdrop-filter:blur(3px);text-align:center}#overlay[hidden]{display:none}h2{font:bold 32px Arial,sans-serif;letter-spacing:-1px;margin:17px 0}.overlay-inner p{color:#9aa99f;font-size:12px;line-height:1.9}.primary{background:var(--green);color:#10170a;border:0;font-weight:bold;padding:16px 28px;margin:15px 0 20px;min-width:245px;letter-spacing:1px}.primary:hover{background:#d1ffa6;color:#10170a}.primary span{margin-left:30px}.overlay-inner>small{display:block;color:#63756a;font-size:8px;letter-spacing:1px}#effects{position:absolute;top:45px;left:22px;display:flex;gap:7px;pointer-events:none}#effects span{background:#08140ee6;border:1px solid #496d4e;padding:5px;color:var(--green);font-size:9px}.info{display:grid;grid-template-columns:1fr 1fr 1fr;margin:26px 0 32px}.info article{padding:0 25px;border-right:1px solid var(--line)}.info article:first-child{padding-left:0}.info article:last-child{border:0}.number{font-size:9px;color:var(--muted);letter-spacing:1px}h3{font: bold 16px Arial,sans-serif;margin:13px 0 10px}.info p{font-size:11px;color:var(--muted);line-height:1.8;margin:0}.portal-info h3{color:var(--green)}#legend{display:flex;flex-wrap:wrap;gap:10px 12px;margin-top:16px;font-size:9px}#legend span b{font-size:14px;margin-right:5px}footer{border-top:1px solid var(--line);padding:20px 0;display:flex;justify-content:space-between;color:#65776c;font-size:8px;letter-spacing:1px}footer i{color:var(--green);font-style:normal}.touch{display:none}@media(max-width:760px){.shell{padding:0 16px}header{height:64px}.thin,.online>i,.online{font-size:0}.online{gap:7px}.title{padding:27px 0 20px}h1{font-size:36px;letter-spacing:-2px}.eyebrow{font-size:8px;letter-spacing:1px}.record{display:none}.title p{font-size:10px}nav button{font-size:8px;padding:12px 6px}.hud{gap:20px;padding:12px}.hud strong{font-size:12px}.stage{height:360px}.toolbar>div{display:none}.toolbar{justify-content:flex-end;padding:4px}.touch{display:flex;gap:8px;margin-top:10px}.touch button{flex:1;padding:16px 5px;touch-action:none}.info{grid-template-columns:1fr;gap:22px}.info article{border:0;padding:0}.info article:last-child{display:block}h2{font-size:25px}footer span:last-child{display:none}.brand{font-size:18px}}html:fullscreen .shell{max-width:none;height:100dvh;display:flex;flex-direction:column;padding:12px 24px}html:fullscreen .title{padding:15px 0}html:fullscreen .info,html:fullscreen footer{display:none}html:fullscreen .console{flex:1;min-height:0;display:flex;flex-direction:column}html:fullscreen .stage{flex:1;min-height:0;height:auto}html:fullscreen nav{flex:none}@media(max-height:550px) and (max-width:1100px) and (orientation:landscape){header,.title,.info,footer,nav,.toolbar{display:none}.shell{padding:4px 12px}.hud{padding:6px 12px}.stage{height:calc(100dvh - 120px)}.touch{display:flex;margin:4px;gap:10px}.touch button{flex:1;padding:8px}.hud small{margin:0}}
+/* GRAPHIC PASS — deeper atmosphere, sharper controls and a more luminous arcade console. */
+body{background:radial-gradient(ellipse at 50% -15%,#14271b 0%,#080d0b 42%,#060908 100%);background-attachment:fixed}
+.shell{max-width:1320px}
+header{border-bottom-color:#334539}
+.brand{filter:drop-shadow(0 0 8px #b0ff6220)}
+.title h1{text-shadow:0 0 32px #b0ff621c}
+.title p{letter-spacing:.06em}
+nav{border-color:#34473a;background:linear-gradient(100deg,#0a100d,#0d1510)}
+nav button{transition:background .18s,border-color .18s,color .18s}
+nav button.active{background:linear-gradient(180deg,#b0ff6213,#b0ff6203);text-shadow:0 0 14px #b0ff6280}
+.console{border-color:#405344;box-shadow:0 18px 60px #0009,0 0 34px #b0ff6208}
+.hud{background:linear-gradient(100deg,#0b120e,#101a13 50%,#0b120e)}
+.hud>div:first-child strong{color:#efffee}
+.hud .green{text-shadow:0 0 12px #b0ff6266}
+.stage{height:410px;background:radial-gradient(ellipse at 50% 100%,#18291c,#060b08 72%);border-color:#405344}
+.stage-top,.stage-bottom{z-index:2;text-shadow:0 1px 8px #000,0 0 12px #000}
+.stage-top #mode{display:inline-block;padding:6px 9px;border:1px solid #8bff7040;background:#06120bc9;color:#c5ff9e;border-radius:4px}
+.stage-bottom{color:#a0b5a6}
+#overlay{z-index:4;background:radial-gradient(ellipse at center,#06140bcf,#030605eF);backdrop-filter:blur(2px)}
+.overlay-inner{padding:28px 34px;border:1px solid #b0ff6233;background:#06100bd9;box-shadow:0 0 45px #b0ff620b}
+.overlay-inner h2{color:#f3fff3;text-shadow:0 0 24px #b0ff622a}
+.primary{box-shadow:0 0 23px #b0ff6240;transition:transform .15s,box-shadow .15s,background .15s}
+.primary:hover{transform:translateY(-2px);box-shadow:0 0 34px #b0ff6270}
+.key{border-radius:3px;background:#111914}
+#restart:hover,#pause:hover,.online button:hover{box-shadow:0 0 16px #b0ff621e}
+.touch button{background:linear-gradient(180deg,#121e16,#0b100d);border-color:#415543;font-weight:bold;letter-spacing:.06em}
+.touch button:active{background:#1a2c1d;color:var(--green);transform:translateY(1px)}
+.info article{border-right-color:#2c3a30}
+.info article h3{letter-spacing:.01em}
+footer{border-top-color:#334539}
+@media(min-width:900px){.stage{height:410px}}
+@media(max-width:760px){.stage{height:360px}.overlay-inner{padding:20px 16px}.console{box-shadow:0 8px 30px #0009}}
+
+/* Telegram mobile portrait only: lock/rotate the app horizontally, never affect desktop or a normal mobile browser. */
+@media screen and (max-width:760px) and (orientation:portrait){
+ html.telegram-mobile,html.telegram-mobile body{width:100%;height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
+ html.telegram-mobile .shell{position:fixed;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;max-width:none;margin:0;padding:8px 12px;display:flex;flex-direction:column;overflow:hidden;transform:rotate(90deg);transform-origin:top left}
+ html.telegram-mobile header,html.telegram-mobile .title,html.telegram-mobile nav,html.telegram-mobile .info,html.telegram-mobile footer{display:none!important}
+ html.telegram-mobile .console{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+ html.telegram-mobile .hud{flex:0 0 auto;gap:clamp(8px,2vw,18px);padding:7px 10px}
+ html.telegram-mobile .hud small{font-size:8px;margin-bottom:3px}
+ html.telegram-mobile .hud strong{font-size:12px;letter-spacing:1px}
+ html.telegram-mobile .hud button{padding:2px 7px;font-size:17px}
+ html.telegram-mobile .stage{height:auto;flex:1;min-height:0}
+ html.telegram-mobile .progress{flex:0 0 3px}
+ html.telegram-mobile .toolbar{display:none}
+ html.telegram-mobile .touch{display:flex;flex:0 0 42px;gap:7px;margin:5px 0 0}
+ html.telegram-mobile .touch button{padding:7px 5px;font-size:10px}
+ html.telegram-mobile .stage-bottom span:last-child{display:none}
+ html.telegram-mobile .stage-bottom::after{content:'↻ АЛЬБОМНЫЙ РЕЖИМ';display:block;color:#b0ff62}
+ html.telegram-mobile #overlay .overlay-inner{max-width:82%;padding:12px 18px}
+ html.telegram-mobile #overlay h2{font-size:23px;margin:9px 0 6px}
+ html.telegram-mobile #overlay p{font-size:10px;line-height:1.6}
+ html.telegram-mobile #overlay .primary{min-height:40px;margin:8px 0 10px;padding:10px 18px}
+ html.telegram-mobile #overlay .overlay-inner>small{font-size:7px}
+}
+.brand .brand-wordmark{color:#d9ffe0;font:900 21px/1 "Arial Black",Arial,sans-serif;letter-spacing:.08em;text-shadow:0 0 16px #b0ff6260}
+.brand .thin{margin-left:8px;vertical-align:2px}
+@media(max-width:760px){.brand .brand-wordmark{font-size:18px}.brand .thin{margin-left:5px}}
