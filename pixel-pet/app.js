@@ -648,6 +648,7 @@ function evolution(idx) {
 }
 
 function feedFood(food) {
+  exitOutdoor();
   if (window.Rooms && Rooms.current !== 'kitchen') goRoom('kitchen');
   if (pet.coins < food.price) { toast('Мало монет — погуляй с питомцем 🌳'); beep(180, .12, 'sawtooth'); return; }
   if (pet.stats.hunger >= 97) { toast('Питомец уже сыт 🙂'); return; }
@@ -671,6 +672,7 @@ function feedFood(food) {
 }
 
 function actPlay() {
+  exitOutdoor();
   if (window.Rooms && Rooms.current !== 'living') goRoom('living');
   if (pet.sleeping) { toast('Питомец спит 💤'); return; }
   if (ui.playing) { toast('Сначала закончи игру 🎮'); return; }
@@ -789,23 +791,37 @@ function walkAnimStop() {
 function actWalk() {
   if (pet.sleeping) { toast('Питомец спит 💤'); return; }
   if (pet.stats.energy < 10) { toast('Устал гулять — сначала поспи 🌙'); beep(180, .12, 'sawtooth'); return; }
-  const found = Math.random() < 0.4 ? 2 + Math.floor(Math.random() * 7) : 0;
-  addStat('energy', -10); addStat('mood', 13); addStat('hunger', -6); addStat('clean', -7);
-  addCoins(5 + found); addXp(8);
+
+  const w = weatherOf();
+  // в дождь и снег гулять можно, но меньше радости и больше грязи
+  const bad = w === 'rain' || w === 'snow';
+  const found = Math.random() < (bad ? 0.25 : 0.4) ? 2 + Math.floor(Math.random() * 7) : 0;
+  const moodGain = bad ? 7 : 13;
+
+  addStat('energy', -10);
+  addStat('mood', moodGain);
+  addStat('hunger', -6);
+  addStat('clean', bad ? -13 : -7);
+  addCoins(5 + found);
+  addXp(8);
   questProgress('walk');
   setFace('happy', 1800);
   walkAnim();
+  enterOutdoor();
   if (window.Rooms && Rooms.current !== 'room') goRoom('room');
   floatFx('🌳', null);
   beep(600, .06); setTimeout(() => beep(800, .06), 80);
-  logSay('Прогулка' + (found ? `, нашёл(ла) ${found}◉` : '.'));
+
+  logSay('Прогулка' + (bad ? (w === 'rain' ? ' под дождём' : ' по снегу') : '') +
+    (found ? `, нашёл(ла) ${found}◉` : '.'));
   if (found) toast('Нашёл(ла) ' + found + '◉ на прогулке');
-  if (Math.random() < .25) pet.poopTimer += 1;
+  if (bad) toast(w === 'rain' ? 'На улице дождь — промок и испачкался ☔' : 'На улице снег — замёрз ❄');
   renderAll();
 }
 
 /* ================= КУПАНИЕ ================= */
 function actClean() {
+  exitOutdoor();
   if (window.Rooms && Rooms.current !== 'bath') goRoom('bath');
   if (pet.sleeping) { toast('Питомец спит 💤'); return; }
   if (ui.bathing) return;
@@ -891,6 +907,7 @@ function actPet() {
 }
 
 function actSleepToggle() {
+  exitOutdoor();
   if (ui.playing) { window.TetrisGame.close(); }
   if (pet.sleeping) { wake('проснулся сам'); return; }
   const h = hourNow();
@@ -955,9 +972,17 @@ function weatherOf(d = new Date()) {
 function tickOffline(fromTs) {
   const dtH = Math.min((Date.now() - fromTs) / HOUR, 14);
   if (dtH < 0.02) return;
-  const awakePart = Math.min(dtH, 6);
+  // если питомец был уложен спать — часть времени он спал, а не «уставал»
+  const sleptH = pet.sleeping ? dtH : 0;
+  const awakePart = Math.max(0, Math.min(dtH - sleptH, 6));
   addStat('hunger', -6.5 * dtH);
-  addStat('energy', -4.5 * awakePart);
+  addStat('energy', pet.sleeping ? 8 * sleptH - 4.5 * awakePart : -4.5 * awakePart);
+  if (pet.sleeping && dtH >= 3) {
+    pet.sleeping = false;
+    pet.sleepStart = 0;
+    addStat('mood', 4);
+    logSay('Пока тебя не было, питомец выспался.');
+  }
   addStat('mood', -4 * dtH);
   addStat('clean', -3 * dtH);
   const poops = Math.floor(dtH / 2.4);
@@ -984,7 +1009,7 @@ function tick() {
 
   addStat('hunger', -0.11 * perMin);            // ~6.6 в час
   addStat('clean', -0.05 * perMin);             // ~3 в час
-  if (weatherOf() === 'rain' && !pet.sleeping) addStat('mood', -0.06 * perMin);
+  if (weatherOf() === 'rain' && outdoorOn() && !pet.sleeping) addStat('mood', -0.06 * perMin);
 
   if (pet.sleeping) {
     addStat('energy', 0.42 * perMin);           // ~25 в час
@@ -1352,7 +1377,7 @@ function renderStage() {
   if (veil) veil.classList.toggle('on', pet.sleeping);
   const sceneEl = document.getElementById('scene');
   if (sceneEl) sceneEl.classList.toggle('sleeping', pet.sleeping);
-  if (pet.sleeping) walkAnimStop();
+  if (pet.sleeping) { walkAnimStop(); exitOutdoor(); }
 
   // освещение комнаты: день / вечер / ночь
   const h = hourNow();
@@ -1403,37 +1428,120 @@ function renderPoops() {
   });
 }
 
+function outdoorOn() {
+  const n = document.getElementById('outdoorScene');
+  return !!n && n.classList.contains('on');
+}
+
 function renderWeather() {
-  if (!document.getElementById('weatherFx')) return;
+  // 1) дождь и снег — ТОЛЬКО на улице, в квартире их быть не может
   const box = document.getElementById('weatherFx');
-  const w = weatherOf();
-  const d = new Date();
-  const night = d.getHours() >= 21 || d.getHours() < 6.5;
-  if (box.dataset.w === w + (pet.sleeping ? 's' : '') + night) return;
-  box.dataset.w = w + (pet.sleeping ? 's' : '') + night;
-  box.innerHTML = '';
-  if (w === 'rain' && !pet.sleeping) {
-    for (let i = 0; i < 26; i++) {
-      const el = document.createElement('div');
-      el.className = 'drop';
-      el.style.left = Math.random() * 100 + '%';
-      el.style.top = '-12px';
-      el.style.animationDuration = (0.5 + Math.random() * 0.5) + 's';
-      el.style.animationDelay = (Math.random() * 1.5) + 's';
-      box.appendChild(el);
+  if (box) {
+    const w = weatherOf();
+    if (!outdoorOn() || pet.sleeping) {
+      if (box.dataset.w !== 'off') { box.dataset.w = 'off'; box.innerHTML = ''; }
+    } else {
+      const key = w + (pet.sleeping ? 's' : '');
+      if (box.dataset.w !== key) {
+        box.dataset.w = key;
+        box.innerHTML = '';
+        if (w === 'rain') {
+          for (let i = 0; i < 30; i++) {
+            const el = document.createElement('div');
+            el.className = 'drop';
+            el.style.left = Math.random() * 100 + '%';
+            el.style.top = '-12px';
+            el.style.animationDuration = (0.45 + Math.random() * 0.5) + 's';
+            el.style.animationDelay = (Math.random() * 1.5) + 's';
+            box.appendChild(el);
+          }
+        } else if (w === 'snow') {
+          for (let i = 0; i < 26; i++) {
+            const el = document.createElement('div');
+            el.className = 'snow';
+            el.style.left = Math.random() * 100 + '%';
+            el.style.top = '-10px';
+            el.style.animationDuration = (3 + Math.random() * 3) + 's';
+            el.style.animationDelay = (Math.random() * 3) + 's';
+            box.appendChild(el);
+          }
+        }
+      }
     }
   }
-  if (w === 'snow' && !pet.sleeping) {
-    for (let i = 0; i < 22; i++) {
-      const el = document.createElement('div');
-      el.className = 'snow';
-      el.style.left = Math.random() * 100 + '%';
-      el.style.top = '-10px';
-      el.style.animationDuration = (3 + Math.random() * 3) + 's';
-      el.style.animationDelay = (Math.random() * 3) + 's';
-      box.appendChild(el);
+
+  // 2) капли/снежинки на стекле — видно, что на улице непогода, но в комнате сухо
+  const w2 = weatherOf();
+  document.querySelectorAll('.r-window-glass').forEach(g => {
+    const want = w2;
+    if (g.dataset.w === want) return;
+    g.dataset.w = want;
+    g.querySelectorAll('.w-drop,.w-flake').forEach(n => n.remove());
+    if (want === 'rain') {
+      for (let i = 0; i < 5; i++) {
+        const d = document.createElement('div');
+        d.className = 'w-drop';
+        d.style.left = (10 + Math.random() * 78) + '%';
+        d.style.top = (Math.random() * 20) + '%';
+        d.style.animationDuration = (1.6 + Math.random() * 1.6) + 's';
+        d.style.animationDelay = (Math.random() * 1.5) + 's';
+        g.appendChild(d);
+      }
+    } else if (want === 'snow') {
+      for (let i = 0; i < 6; i++) {
+        const f = document.createElement('div');
+        f.className = 'w-flake';
+        f.style.left = (8 + Math.random() * 82) + '%';
+        f.style.top = (Math.random() * 25) + '%';
+        f.style.animationDuration = (3 + Math.random() * 2) + 's';
+        f.style.animationDelay = (Math.random() * 2) + 's';
+        g.appendChild(f);
+      }
     }
+  });
+
+  // 3) улица: небо, солнце, ночь
+  const out = document.getElementById('outdoorScene');
+  if (out) {
+    const h = hourNow();
+    const night = h >= 21 || h < 6.5;
+    out.classList.toggle('night', night);
+    out.classList.toggle('rain', w2 === 'rain');
+    out.classList.toggle('snow', w2 === 'snow');
+    const badge = document.getElementById('outBadge');
+    if (badge) badge.textContent = { clear: 'на прогулке', rain: 'дождь ☔', snow: 'снег ❄' }[w2];
   }
+}
+
+/* прогулка: выходим на улицу */
+let walkTimerOut = 0;
+function enterOutdoor() {
+  const out = document.getElementById('outdoorScene');
+  if (!out) return;
+  out.classList.add('on');
+  document.querySelector('.stage')?.classList.add('outside');
+  // питомец гуляет по улице: переносим спрайт в уличную сцену
+  const scene = document.getElementById('scene');
+  if (scene) scene.classList.add('outside');
+  renderWeather();
+  clearTimeout(walkTimerOut);
+  walkTimerOut = setTimeout(() => {
+    const s2 = document.getElementById('scene');
+    if (s2) s2.classList.remove('outside');
+    out.classList.remove('on');
+    document.querySelector('.stage')?.classList.remove('outside');
+    renderWeather();
+  }, 9000);
+}
+
+function exitOutdoor() {
+  clearTimeout(walkTimerOut);
+  const out = document.getElementById('outdoorScene');
+  if (out) out.classList.remove('on');
+  const scene = document.getElementById('scene');
+  if (scene) scene.classList.remove('outside');
+  document.querySelector('.stage')?.classList.remove('outside');
+  renderWeather();
 }
 
 function renderHome() {
@@ -1490,7 +1598,7 @@ function renderCare() {
     ['Опыт', Math.round(pet.xp) + ' xp'],
     ['Монеты', pet.coins + '◉'],
     ['Сон', pet.sleeping ? 'спит с ' + new Date(pet.sleepStart).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : 'бодрствует'],
-    ['Погода', { clear: 'ясно', rain: 'дождь', snow: 'снег' }[weatherOf()]],
+    ['Погода за окном', { clear: 'ясно', rain: 'дождь', snow: 'снег' }[weatherOf()]],
     ['Какашек на полу', pet.poops.length],
   ];
   list.innerHTML = rows.map(([a, b]) => `<li><span>${a}</span><span>${b}</span></li>`).join('');
@@ -1750,6 +1858,7 @@ function bindUI() {
   const tapZone = document.getElementById('scene');
   tapZone.style.cursor = 'pointer';
   tapZone.addEventListener('click', (e) => {
+    if (tapZone.classList.contains('outside')) return;
     if (pet.sleeping) { wake('разбудили поглаживанием'); return; }
     actPet();
     if (e && e.clientX) floatFx('💗', e.clientX);
@@ -1790,6 +1899,9 @@ function bindUI() {
         } }
     ]);
   };
+
+  const outHome = document.getElementById('outHome');
+  if (outHome) outHome.onclick = () => { exitOutdoor(); bubble('Вернулся домой 🏠'); beep(560, .06); renderAll(); };
 
   const rb = document.getElementById('rebirthBtn');
   if (rb) rb.onclick = () => {
