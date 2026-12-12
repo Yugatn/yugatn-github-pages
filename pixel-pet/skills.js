@@ -27,8 +27,11 @@
 
   function addSkill(pet, id, amount) {
     ensureSkills(pet);
+    // путь развития и дисциплина ускоряют профильные навыки
+    if (window.Strategy) amount = amount * Strategy.skillMult(pet, id);
     const before = skillLevel(pet.skills[id]);
     pet.skills[id] = Math.min(100, (pet.skills[id] || 0) + amount);
+    pet.skills[id] = Math.round(pet.skills[id] * 10) / 10;
     const after = skillLevel(pet.skills[id]);
     if (after > before) {
       const s = SKILLS.find(x => x.id === id);
@@ -495,10 +498,19 @@
     if (done <= 0) { session = null; closeOverlay(); return; }
 
     const coins = Math.round(s.game.coins * (s.correct / s.total) + s.correct);
-    const xp = Math.round(4 + s.correct * 2.2);
+    const bonus = window.Strategy ? Strategy.careBonus(pet).xpGame : 1;
+    const xp = Math.round((4 + s.correct * 2.2) * bonus);
+    if (window.Strategy) Strategy.progress('train');
+    if (window.Strategy) {
+      const st = Strategy.ensureStrategy(pet);
+      st.totals.games = (st.totals.games || 0) + 1;
+      const gid = s.game.id;
+      st.gameCount[gid] = (st.gameCount[gid] || 0) + 1;
+    }
     H().addCoins(coins);
     H().addXp(xp);
-    H().addStat('energy', -s.game.cost);
+    const makerPath = window.Strategy && Strategy.pathOf(Strategy.ensureStrategy(pet).path)?.id === 'maker';
+    H().addStat('energy', -(makerPath ? Math.max(1, s.game.cost - 2) : s.game.cost));
     H().addStat('mood', Math.min(14, 3 + s.correct * 2));
     H().addStat('hunger', -2);
 
@@ -745,7 +757,13 @@
         actions.innerHTML = '';
         const pet = H().getPet();
         Object.entries(o.gain).forEach(([k, v]) => addSkill(pet, k, v));
-        ctx.friend.trust = Math.max(0, Math.min(100, ctx.friend.trust + o.trust));
+        const tm2 = window.Strategy ? Strategy.trustMult(pet) : 1;
+        ctx.friend.trust = Math.max(0, Math.min(100, ctx.friend.trust + Math.round(o.trust * tm2)));
+        if (window.Strategy) {
+          const st2 = Strategy.ensureStrategy(pet);
+          st2.totals.calls = (st2.totals.calls || 0) + 1;
+          Strategy.progress('talk');
+        }
         ctx.callsTotal = (ctx.callsTotal || 0) + 1;
         H().beep(700, .05);
         H().save(true);
@@ -965,8 +983,14 @@
     H().addXp(1);
     addSkill(pet, 'comm', warm ? 3 : 2);
     if (warm) addSkill(pet, 'empathy', 3);
-    ctx.friend.trust = Math.min(100, ctx.friend.trust + (warm ? 3 : 1));
+    const tm = window.Strategy ? Strategy.trustMult(pet) : 1;
+    ctx.friend.trust = Math.min(100, ctx.friend.trust + Math.round((warm ? 3 : 1) * tm));
     ctx.chatsTotal = (ctx.chatsTotal || 0) + 1;
+    if (window.Strategy) {
+      const st = Strategy.ensureStrategy(pet);
+      st.totals.chats = (st.totals.chats || 0) + 1;
+      if (ctx.chatsTotal === 1 || ctx.chatsTotal % 3 === 0) Strategy.progress('talk');
+    }
 
     setTimeout(() => {
       let reply = friendReply(text, pet);

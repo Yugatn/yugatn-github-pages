@@ -534,8 +534,9 @@ window.TamaHooks = {
   },
   legacySkills: () => {
     const out = {};
+    const ratio = window.Strategy ? Strategy.legacyRatio(pet) : 0.4;
     Object.keys(pet.skills || {}).forEach(k => {
-      out[k] = Math.round((pet.skills[k] || 0) * 0.4);
+      out[k] = Math.round((pet.skills[k] || 0) * ratio);
     });
     return out;
   },
@@ -546,6 +547,7 @@ window.TamaHooks = {
   bornWith: (data) => bornWith(data),
   reincarnate: (data) => reincarnate(data),
   getPet: () => pet,
+  strategyProgress: (id) => { if (window.Strategy) Strategy.progress(id); },
   addCoins, addXp, addStat, questProgress, logSay, toast, modal, melody, setFace,
   save: (f) => save(f), renderAll: () => renderAll(),
   stageIndex: () => stageIndex(),
@@ -656,6 +658,7 @@ function feedFood(food) {
   addStat('hunger', food.hunger);
   addStat('mood', food.mood);
   if (food.clean) addStat('clean', food.clean);
+  if (window.Strategy) addStat('clean', -2 * Strategy.careBonus(pet).cleanKeep);
   addXp(food.xp);
   questProgress('feed');
   const fly = document.getElementById('foodFly');
@@ -805,6 +808,8 @@ function actWalk() {
   addCoins(5 + found);
   addXp(8);
   questProgress('walk');
+  if (window.Strategy) Strategy.progress('outside');
+  if (window.Skills) Skills.addSkill(pet, 'creativity', 2);
   setFace('happy', 1800);
   walkAnim();
   enterOutdoor();
@@ -888,6 +893,7 @@ function endBath(ov) {
   addStat('mood', 6);
   addXp(4);
   questProgress('wash');
+  if (window.Strategy) Strategy.progress('care');
   setFace('happy', 1500);
   sprayBubbles();
   logSay('Искупался(ась) и блестит.');
@@ -910,15 +916,32 @@ function actSleepToggle() {
   exitOutdoor();
   if (ui.playing) { window.TetrisGame.close(); }
   if (pet.sleeping) { wake('проснулся сам'); return; }
+  if (window.Meditation && Meditation.isRunning()) Meditation.close();
   const h = hourNow();
   const inSleepWindow = h >= 21.5 || h < 7;
   pet.sleeping = true;
   pet.sleepStart = Date.now();
-  if (inSleepWindow) { questProgress('sleep'); addXp(6); logSay('Уснул(а) по расписанию — молодец!'); }
+  if (inSleepWindow) {
+    questProgress('sleep'); addXp(6); logSay('Уснул(а) по расписанию — молодец!');
+    if (window.Strategy) Strategy.progress('rest');
+  }
   else logSay('Уснул(а) днём — это не по режиму.');
   beep(420, .1, 'sine', .04);
   bubble('zzz… 💤');
+  document.getElementById('scene')?.classList.add('sleeping');
   renderAll();
+  // ночь → питомца уносит → быстрый сон (забег)
+  if (window.SleepRitual) {
+    SleepRitual.play({ onDone: () => { renderAll(); } });
+  }
+}
+
+// кнопка «Помедитировать» на вкладке сна
+function actMeditate() {
+  exitOutdoor();
+  if (pet.sleeping) { toast('Питомец спит 💤 — разбуди, чтобы медитировать'); return; }
+  if (ui.playing) { toast('Сначала закончи игру 🎮'); return; }
+  if (window.Meditation) Meditation.open();
 }
 
 function wake(reason) {
@@ -1084,6 +1107,7 @@ function bornWith(data) {
   setFace('happy', 2600);
   melody([523, 659, 784, 1046]);
   ensureQuest();
+  if (window.Strategy) Strategy.ensureStrategy(pet);
   renderAll();
   save(true);
   if (window.Rooms && Rooms.current !== 'room') goRoom('room');
@@ -1099,8 +1123,9 @@ function reincarnate(data) {
     generation: (pet.generation || 1) + 1,
     fullLives: (pet.fullLives || 0) + 1,
   };
+  const ratio = window.Strategy ? Strategy.legacyRatio(pet) : 0.4;
   Object.keys(pet.skills || {}).forEach(k => {
-    keep.skills[k] = Math.round((pet.skills[k] || 0) * 0.4);
+    keep.skills[k] = Math.round((pet.skills[k] || 0) * ratio);
   });
 
   // память о друге (доверие переносится частично)
@@ -1126,11 +1151,19 @@ function reincarnate(data) {
   pet.log = [];
   pet.quest = null;
   pet.sleepStart = 0;
+  // путь развития остаётся с родом, а план и серия — начинаются заново
+  const keptPath = (pet.strategy && pet.strategy.path) || null;
+  pet.strategy = null;
+  if (window.Strategy) {
+    Strategy.ensureStrategy(pet);
+    if (keptPath) pet.strategy.path = keptPath;
+  }
 
   logSay(`Перерождение! Поколение ${pet.generation}. Наследие: ${keep.coins}◉ и навыки.`);
   melody([392, 523, 659, 784, 1046, 1318]);
   setFace('happy', 3000);
   ensureQuest();
+  if (window.Strategy) Strategy.ensureStrategy(pet);
   renderAll();
   save(true);
   if (window.Rooms && Rooms.current !== 'room') goRoom('room');
@@ -1161,6 +1194,8 @@ function checkOldAge() {
 
 function lifeTotals() {
   const sk = pet.skills || {};
+  const ls = window.Strategy ? Strategy.lifeScore(pet) : { score: 0, rank: '—' };
+  const path = window.Strategy ? Strategy.pathOf(Strategy.ensureStrategy(pet).path) : null;
   const best = Object.entries(sk).sort((a, b) => b[1] - a[1])[0] || ['logic', 0];
   const icon = { logic: '🧠', memory: '💡', comm: '🗣', empathy: '🤝', creativity: '🎨', focus: '🧘' };
   return {
@@ -1170,6 +1205,10 @@ function lifeTotals() {
     items: pet.owned.length,
     friend: pet.friendCtx && pet.friendCtx.friend ? pet.friendCtx.friend.name : null,
     bestSkill: (icon[best[0]] || '') + ' ' + Math.round(best[1]),
+    score: ls.score,
+    rank: ls.rank,
+    path: path ? path.icon + ' ' + path.name : 'путь не выбран',
+    streak: window.Strategy ? Strategy.ensureStrategy(pet).streak || 0 : 0,
   };
 }
 
@@ -1179,8 +1218,11 @@ function showLifeSummary() {
     Питомец прожил долгую жизнь.<br><br>
     Поколение: <b>${t.generation}</b><br>
     Возраст: <b>${t.days} дн.</b> · Опыт: <b>${Math.round(pet.xp)}</b><br>
+    Путь развития: <b>${t.path}</b><br>
     Лучший навык: <b>${t.bestSkill}</b><br>
-    Друзей рядом: <b>${t.friend || '—'}</b><br><br>
+    Друзей рядом: <b>${t.friend || '—'}</b><br>
+    Очки жизни: <b>${t.score}</b> · звание <b>${t.rank}</b><br>
+    Серия планов: <b>${t.streak}</b> дн.<br><br>
     <b>Перерождение</b> начнёт новую жизнь с новой внешностью: перейдёт половина монет,
     40% навыков, весь гардероб — и друг будет помнить о вас.
   `, [
@@ -1814,6 +1856,7 @@ function renderAll() {
   renderCare();
   renderStyle();
   renderDay();
+  if (window.Strategy) { Strategy.ensurePlan(pet); Strategy.checkGoals(); Strategy.renderStrategyPanel(); }
   if (window.Skills) Skills.renderSkillsPanel();
   if (window.Friend) Friend.renderFriendPanel();
 }
@@ -1837,6 +1880,7 @@ function bindUI() {
       if (t.dataset.tab === 'day') { renderDay(); }
       if (t.dataset.tab === 'care') { renderCare(); }
       if (t.dataset.tab === 'skills' && window.Skills) { Skills.renderSkillsPanel(); }
+      if (t.dataset.tab === 'strategy' && window.Strategy) { Strategy.renderStrategyPanel(); }
       if (t.dataset.tab === 'friend' && window.Friend) { Friend.renderFriendPanel(); }
     };
   });
@@ -1850,6 +1894,7 @@ function bindUI() {
       if (a === 'clean') actClean();
       if (a === 'sleep') actSleepToggle();
       if (a === 'pet') actPet();
+      if (a === 'meditate') actMeditate();
       if (a === 'meet') { if (window.Friend) Friend.meet(); }
       if (a === 'study') { if (window.Skills) Skills.startGame('riddle'); }
     };

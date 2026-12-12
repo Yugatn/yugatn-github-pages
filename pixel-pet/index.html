@@ -11,6 +11,9 @@
 <link rel="stylesheet" href="rooms.css">
 <link rel="stylesheet" href="skills.css">
 <link rel="stylesheet" href="birth.css">
+<link rel="stylesheet" href="strategy.css">
+<link rel="stylesheet" href="sleep.css">
+<link rel="stylesheet" href="meditation.css">
 </head>
 <body>
 <div id="app">
@@ -82,6 +85,68 @@
         </div>
       </div>
 
+
+      <!-- СОН: ночь → питомца уносит → быстрый сон (забег) -->
+      <div class="overlay sleep" id="sleepOverlay">
+        <div class="sr-stage sr-night on" id="srStageNight">
+          <div class="sr-stars" id="srStars"></div>
+          <div class="sr-moon"></div>
+          <div class="sr-bed">
+            <svg id="srPetSvg" viewBox="0 0 24 19" shape-rendering="crispEdges"></svg>
+            <div class="sr-blanket"></div>
+          </div>
+          <div class="sr-zzz" id="srZzz"></div>
+          <div class="sr-title">🛏 <span id="srPetName">Питомец</span> засыпает…</div>
+          <button class="btn sr-skip" id="srSkip">Пропустить →</button>
+        </div>
+
+        <div class="sr-stage sr-fly" id="srStageFly">
+          <div class="sr-fly-sky"></div>
+          <div class="sr-fly-lines"></div>
+          <svg id="srFlySvg" viewBox="0 0 24 19" shape-rendering="crispEdges"></svg>
+          <div class="sr-fly-text">уносится в сон…</div>
+        </div>
+
+        <div class="sr-stage sr-dream" id="srStageDream">
+          <div class="dr-top">
+            <span class="dr-title">💤 быстрый сон</span>
+            <span class="dr-hint" id="drHint"></span>
+            <button class="dr-close" id="drClose">✕</button>
+          </div>
+          <div class="dr-field"><canvas id="drCanvas"></canvas></div>
+          <div class="dr-pad">
+            <button class="dr-jump" id="drJump">⤒ ПРЫЖОК</button>
+            <span class="dr-tip">тап по полю · второй тап в воздухе — двойной прыжок</span>
+          </div>
+        </div>
+
+        <div class="sr-stage sr-end" id="srStageEnd">
+          <div class="sr-end-box">
+            <div class="sr-end-title">💤 Сон продолжается</div>
+            <div id="srEndBody"></div>
+            <div class="sr-end-actions">
+              <button class="btn" id="srAgain">🌙 Ещё забег</button>
+              <button class="btn primary" id="srDone">Спать дальше</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- МЕДИТАЦИЯ -->
+      <div class="overlay med" id="medOverlay">
+        <div class="med-box">
+          <button class="med-close" id="medClose">✕</button>
+          <div class="med-title">🧘 Медитация</div>
+          <div class="med-ringwrap">
+            <div class="med-ring" id="medRing"></div>
+            <div class="med-core"><span id="medNumber">4</span></div>
+          </div>
+          <div class="med-phase" id="medPhase">вдох</div>
+          <div class="med-tip" id="medTip">Сядь поудобнее</div>
+          <div class="med-note">5 циклов дыхания 4-4-4 · ~1 минута</div>
+        </div>
+      </div>
+
       <!-- ТЕТРИС -->
       <div class="overlay game" id="gameOverlay">
         <div class="game-box">
@@ -123,6 +188,7 @@
       <button class="tab" data-tab="care">Уход</button>
       <button class="tab" data-tab="skills">Навыки</button>
       <button class="tab" data-tab="friend">Друг</button>
+      <button class="tab" data-tab="strategy">Путь</button>
       <button class="tab" data-tab="style">Вид</button>
       <button class="tab" data-tab="day">День</button>
     </nav>
@@ -151,6 +217,7 @@
           <button class="btn" data-act="pet">💗 Погладить</button>
           <button class="btn" data-act="study">🧩 Загадки</button>
           <button class="btn" data-act="meet">👋 Друг</button>
+          <button class="btn" data-act="meditate">🧘 Медитация</button>
         </div>
         <div class="card">
           <div class="h">Событие дня</div>
@@ -179,6 +246,11 @@
       <!-- НАВЫКИ -->
       <section class="panel" id="panel-skills">
         <div id="skillsWrap"></div>
+      </section>
+
+      <!-- ПУТЬ -->
+      <section class="panel" id="panel-strategy">
+        <div id="strategyWrap"></div>
       </section>
 
       <!-- ДРУГ -->
@@ -236,6 +308,9 @@
 <script src="rooms.js"></script>
 <script src="skills.js"></script>
 <script src="birth.js"></script>
+<script src="strategy.js"></script>
+<script src="sleep.js"></script>
+<script src="meditation.js"></script>
 <script src="game.js"></script>
 <script src="app.js"></script>
 </body>
