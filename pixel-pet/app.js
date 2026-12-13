@@ -789,7 +789,14 @@ function feedFood(food) {
   pet.lastAttention = Date.now();
   exitOutdoor();
   if (window.Rooms && Rooms.current !== 'kitchen') goRoom('kitchen');
-  if (pet.coins < food.price) { toast('Мало монет — погуляй с питомцем 🌳'); beep(180, .12, 'sawtooth'); return; }
+  if (pet.coins < food.price) {
+    beep(180, .12, 'sawtooth');
+    if (window.NetJob && NetJob.canEarn(pet)) {
+      modal('Мало монет', 'Можно заработать онлайн: сделать игру или полезное приложение.<br><span class="muted small">Это займёт минутку, зато монеты появятся.</span>',
+        [{ label: 'Заработать', primary: true, onClick: () => NetJob.open() }, { label: 'Позже' }]);
+    } else toast('Мало монет — погуляй с питомцем 🌳');
+    return;
+  }
   if (pet.stats.hunger >= 97) { toast('Питомец уже сыт 🙂'); return; }
   addCoins(-food.price);
   addStat('hunger', food.hunger);
@@ -966,6 +973,7 @@ function actWalk() {
 /* ================= КУПАНИЕ ================= */
 function actClean() {
   exitOutdoor();
+  if (window.Planner) Planner.note('clean', { silent: true });
   if (window.Rooms && Rooms.current !== 'bath') goRoom('bath');
   if (pet.sleeping) { toast('Питомец спит 💤'); return; }
   if (ui.bathing) return;
@@ -1208,6 +1216,8 @@ function tick() {
 
   // здоровье, привычки, склад характера
   if (window.Balance) Balance.tickBalance(pet);
+  if (window.House) House.tickHouse(pet, dt);
+  if (window.Hints && Math.random() < 0.02) Hints.maybeBubble();
   if (window.Growth) {
     Growth.tickHealth(pet, dt);
     Growth.tickLoneliness(pet, dt);
@@ -2314,15 +2324,49 @@ function renderAll() {
   renderDay();
   if (window.Balance) Balance.renderBalanceBlock();
   if (window.Growth) Growth.renderProfile();
+  if (window.House) House.renderBadge();
+  if (window.Hints) Hints.render();
+  if (window.Planner) Planner.renderHomeCard();
   renderWorkGrid();
   if (window.Strategy) { Strategy.ensurePlan(pet); Strategy.checkGoals(); Strategy.renderStrategyPanel(); }
   if (window.Balance) Balance.renderBalanceBlock();
   if (window.Growth) Growth.renderProfile();
   renderWorkGrid();
   if (window.Strategy) { Strategy.ensurePlan(pet); Strategy.checkGoals(); Strategy.renderStrategyPanel(); }
+  renderPlanPanel();
   if (window.Skills) Skills.renderSkillsPanel();
   if (window.Friend) Friend.renderFriendPanel();
   applyDecor();
+}
+
+/* --------- панель «План» --------- */
+function renderPlanPanel() {
+  if (!window.Planner) return;
+  const disc = (pet.habits && pet.habits.discipline) || 0;
+  const ws = Planner.weekStats();
+  const c = Planner.completion(0);
+  const dw = document.getElementById('discWrap');
+  if (dw) {
+    const h = window.House ? House.ensure(pet) : null;
+    dw.innerHTML = `
+      <div class="disc-row"><span>🧹 Дисциплинированность</span><b style="margin-left:auto">${Math.round(disc)}</b></div>
+      <div class="disc-bar"><b style="width:${disc}%"></b></div>
+      <div class="muted small">${disc >= 80 ? 'Привычка закреплена: питомец сам следит за порядком'
+        : disc >= 40 ? 'Привычка формируется — продолжай убираться регулярно'
+        : 'Растёт от уборок и от выполненных дел в плане'}</div>
+      <div class="disc-row" style="margin-top:8px"><span>🗓 План на сегодня</span><b style="margin-left:auto">${c.done}/${c.total}</b></div>
+      <div class="disc-row"><span>📈 За неделю</span><b style="margin-left:auto">${ws.pct}%</b></div>
+      ${h ? `<div class="disc-row"><span>🧽 Грязь в доме</span><b style="margin-left:auto">${House.dirtLevel(pet)}%</b></div>` : ''}`;
+  }
+  const tp = document.getElementById('timerPresetsPanel');
+  if (tp && !tp.dataset.init) {
+    tp.dataset.init = '1';
+    tp.innerHTML = Planner.timers.map(t =>
+      `<button class="pill-s" data-panel-timer="${t.id}">${t.icon} ${t.name} ${t.mins} мин</button>`).join('');
+    tp.querySelectorAll('[data-panel-timer]').forEach(b => {
+      b.onclick = () => Planner.openTimer(b.dataset.panelTimer);
+    });
+  }
 }
 
 /* =========================================================
@@ -2347,6 +2391,7 @@ function bindUI() {
       if (t.dataset.tab === 'strategy' && window.Strategy) { Strategy.renderStrategyPanel(); }
       if (t.dataset.tab === 'profile' && window.Growth) { Growth.renderProfile(); }
       if (t.dataset.tab === 'friend' && window.Friend) { Friend.renderFriendPanel(); }
+      if (t.dataset.tab === 'plan') { renderPlanPanel(); }
     };
   });
 
@@ -2361,6 +2406,9 @@ function bindUI() {
       if (a === 'pet') actPet();
       if (a === 'meditate') actMeditate();
       if (a === 'cook' && window.Food) Food.openCook();
+      if (a === 'cleanup' && window.House) House.open();
+      if (a === 'netjob' && window.NetJob) NetJob.open();
+      if (a === 'planner' && window.Planner) Planner.open();
       if (a === 'fitness' && window.Fitness) Fitness.open();
       if (a === 'yoga' && window.Fitness) Fitness.openYoga();
       if (a === 'school' && window.School) School.open();

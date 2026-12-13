@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="life.css">
 <link rel="stylesheet" href="growth.css">
 <link rel="stylesheet" href="food.css">
+<link rel="stylesheet" href="extras.css">
 </head>
 <body>
 <div id="app">
@@ -191,6 +192,21 @@
         </div>
       </div>
 
+      <!-- УБОРКА -->
+      <div class="overlay clean" id="cleanOverlay">
+        <div class="cook-box"><div class="cook-body" id="cleanBody"></div></div>
+      </div>
+
+      <!-- ОНЛАЙН-ЗАРАБОТОК -->
+      <div class="overlay netjob" id="netJobOverlay">
+        <div class="cook-box"><div class="cook-body" id="netJobBody"></div></div>
+      </div>
+
+      <!-- ПЛАНИРОВЩИК -->
+      <div class="overlay planner" id="plannerOverlay">
+        <div class="cook-box"><div class="cook-body" id="plannerBody"></div></div>
+      </div>
+
       <!-- КУХНЯ -->
       <div class="overlay cook" id="cookOverlay">
         <div class="cook-box"><div class="cook-body" id="cookBody"></div></div>
@@ -232,6 +248,8 @@
       <div class="bar" data-key="clean" title="Чистота"><span class="bi">🫧</span><i><b></b></i></div>
     </div>
 
+    <div class="timer-bar" id="timerBar"></div>
+
     <nav class="tabs">
       <button class="tab active" data-tab="home">Дом</button>
       <button class="tab" data-tab="care">Уход</button>
@@ -240,6 +258,7 @@
       <button class="tab" data-tab="strategy">Путь</button>
       <button class="tab" data-tab="profile">Профиль</button>
       <button class="tab" data-tab="style">Вид</button>
+      <button class="tab" data-tab="plan">План</button>
       <button class="tab" data-tab="day">День</button>
     </nav>
 
@@ -271,6 +290,7 @@
             <div class="act-row">
               <button class="btn" data-act="pet">💗 Погладить</button>
               <button class="btn" data-act="clean">🛁 Мыться</button>
+              <button class="btn" data-act="cleanup">🧹 Уборка</button>
               <button class="btn" data-act="sleep">🌙 Спать</button>
             </div>
           </div>
@@ -291,9 +311,14 @@
               <button class="btn" data-act="walk">🌳 Гулять</button>
               <button class="btn" data-act="meet">👋 Друг</button>
               <button class="btn" data-act="work">💼 Работа</button>
+              <button class="btn net-hot" data-act="netjob">💻 Онлайн</button>
               <button class="btn" data-act="family">💍 Семья</button>
             </div>
           </div>
+        </div>
+        <div class="card">
+          <div class="h">Что важно сейчас</div>
+          <div id="hintCard"></div>
         </div>
         <div class="card">
           <div class="h">Событие дня</div>
@@ -313,6 +338,8 @@
           <div class="h">Состояние</div>
           <ul class="stats" id="statsList"></ul>
           <div class="balance-block" id="balanceBlock"></div>
+          <div class="house-line">🏠 Дом: <span id="houseBadge"></span>
+            <button class="btn small-btn" data-act="cleanup">Убраться</button></div>
         </div>
         <div class="card log-card">
           <div class="h">Дневник</div>
@@ -353,6 +380,20 @@
           <div class="h">Гардероб <span class="muted small" id="outfitHint"></span></div>
           <div class="slots" id="slots"></div>
           <div class="items" id="itemGrid"></div>
+        </div>
+      </section>
+
+      <!-- ПЛАН -->
+      <section class="panel" id="panel-plan">
+        <div class="card">
+          <div class="h">Планер <span class="muted small">день · 3 дня · неделя</span></div>
+          <button class="btn primary" id="plannerOpenBtn">🗓 Открыть планировщик</button>
+          <div class="ptimer-presets" id="timerPresetsPanel"></div>
+          <div class="muted small">Планируйте дела как в Sims: слоты по часам, автошаблон, отметка выполнения. Таймер помогает не засиживаться.</div>
+        </div>
+        <div class="card">
+          <div class="h">Дисциплина</div>
+          <div id="discWrap"></div>
         </div>
       </section>
 
@@ -406,6 +447,10 @@
 <script src="fitness.js"></script>
 <script src="career.js"></script>
 <script src="food.js"></script>
+<script src="clean.js"></script>
+<script src="netjob.js"></script>
+<script src="planner.js"></script>
+<script src="hints.js"></script>
 <script src="game.js"></script>
 <script src="app.js"></script>
 <script>

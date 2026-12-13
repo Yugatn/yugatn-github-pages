@@ -124,6 +124,7 @@
     { id: 'yoga',     name: 'Йога',        icon: '🧘', good: true,  desc: 'дыхание и растяжка' },
     { id: 'reading',  name: 'Чтение',      icon: '📚', good: true,  desc: 'игры и задачи' },
     { id: 'social',   name: 'Общительность', icon: '🗣', good: true, desc: 'друзья и разговоры' },
+    { id: 'discipline', name: 'Дисциплинированность', icon: '🧹', good: true, desc: 'уборка и план дня' },
     { id: 'smoking',  name: 'Курение',     icon: '🚬', good: false, desc: 'разрушает лёгкие и ДНК' },
     { id: 'alcohol',  name: 'Алкоголь',    icon: '🍷', good: false, desc: 'бьёт по коре головного мозга' },
   ];

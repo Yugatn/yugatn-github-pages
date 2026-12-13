@@ -1,10 +1,12 @@
 /* Service worker: офлайн-кеш и установка как приложение */
-const CACHE = 'pixel-pet-v1';
+const CACHE = 'pixel-pet-v2';
 const FILES = [
   './', './index.html', './styles.css', './rooms.css', './skills.css', './birth.css',
   './strategy.css', './sleep.css', './meditation.css', './life.css', './growth.css',
+  './food.css', './extras.css',
   './rooms.js', './skills.js', './birth.js', './strategy.js', './sleep.js',
   './meditation.js', './life.js', './growth.js', './fitness.js', './career.js',
+  './food.js', './clean.js', './netjob.js', './planner.js', './hints.js',
   './game.js', './app.js', './manifest.json', './icon.svg',
 ];
 

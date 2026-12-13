@@ -1,0 +1,530 @@
+/* =========================================================
+   ПЛАНИРОВЩИК ДЕЛ И КАЛЕНДАРЬ
+   День · 3 дня · неделя, шаблоны дня, таймеры действий и сна
+   window.Planner
+   ========================================================= */
+(function () {
+  const H = () => window.TamaHooks;
+  const el = id => document.getElementById(id);
+  const KEY = 'tama_planner_v1';
+
+  /* ---------- СПРАВОЧНИК ДЕЛ ---------- */
+  const KINDS = {
+    sleep:   { name: 'Сон',        icon: '🌙', at: 'care' },
+    nap:     { name: 'Дневной сон', icon: '💤', at: 'care' },
+    breakfast:{ name: 'Завтрак',   icon: '🍽', at: 'feed' },
+    lunch:   { name: 'Обед',       icon: '🥗', at: 'feed' },
+    dinner:  { name: 'Ужин',       icon: '🍲', at: 'feed' },
+    cook:    { name: 'Готовка',    icon: '🍳', at: 'cook' },
+    wash:    { name: 'Купание',    icon: '🫧', at: 'clean' },
+    clean:   { name: 'Уборка',     icon: '🧹', at: 'cleanup' },
+    fitness: { name: 'Зарядка',    icon: '💪', at: 'fitness' },
+    yoga:    { name: 'Йога',       icon: '🧘', at: 'yoga' },
+    meditate:{ name: 'Медитация',  icon: '🧘', at: 'meditate' },
+    school:  { name: 'Школа',      icon: '🎒', at: 'school' },
+    internet:{ name: 'Интернет',   icon: '🌐', at: 'internet' },
+    play:    { name: 'Играть',     icon: '🎮', at: 'play' },
+    walk:    { name: 'Прогулка',   icon: '🌳', at: 'walk' },
+    friend:  { name: 'Друг',       icon: '👋', at: 'meet' },
+    work:    { name: 'Работа',     icon: '💼', at: 'work' },
+    net:     { name: 'Онлайн-проект', icon: '💻', at: 'netjob' },
+    family:  { name: 'Семья',      icon: '💍', at: 'family' },
+    free:    { name: 'Свободное',  icon: '🎈', at: 'play' },
+  };
+
+  // шаблон дня (как в Sims: слоты по времени)
+  const TEMPLATE = [
+    { h: 8,  kind: 'breakfast' },
+    { h: 9,  kind: 'fitness' },
+    { h: 10, kind: 'school' },
+    { h: 12, kind: 'lunch' },
+    { h: 13, kind: 'internet' },
+    { h: 15, kind: 'walk' },
+    { h: 16, kind: 'clean' },
+    { h: 17, kind: 'play' },
+    { h: 18, kind: 'dinner' },
+    { h: 19, kind: 'family' },
+    { h: 20, kind: 'meditate' },
+    { h: 21, kind: 'wash' },
+    { h: 22, kind: 'sleep' },
+  ];
+
+  /* ---------- ХРАНИЛИЩЕ ---------- */
+  // план: { 'YYYY-M-D': { часы: 24 записи [{kind, done}] } }
+  const state = { plan: {}, view: 'day', offset: 0, timer: null, timers: [] };
+
+  function todayKey(d = new Date()) {
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+
+  function dayDate(offset = 0) {
+    const d = new Date();
+    d.setHours(12, 0, 0, 0);
+    d.setDate(d.getDate() + offset);
+    return d;
+  }
+
+  function ensureDay(offset = 0, fill) {
+    const key = todayKey(dayDate(offset));
+    if (!state.plan[key]) {
+      state.plan[key] = { items: {}, filled: false };
+      if (fill) applyTemplateOffset(offset);
+    }
+    return state.plan[key];
+  }
+
+  function load() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(KEY) || '{}');
+      state.plan = raw.plan || {};
+    } catch (e) { state.plan = {}; }
+  }
+
+  function savePlanner() {
+    try { localStorage.setItem(KEY, JSON.stringify({ plan: state.plan })); } catch (e) {}
+  }
+
+  function applyTemplateOffset(offset) {
+    const day = ensureDay(offset);
+    let prev = '';
+    TEMPLATE.forEach(t => {
+      let kind = adaptKind(t.kind);
+      if (!kind) return;
+      // не дублируем одно и то же дело подряд
+      if (kind === prev) kind = 'free';
+      if (kind === 'free' && prev === 'free') return;
+      day.items[t.h] = { kind, done: false };
+      prev = kind;
+    });
+    day.filled = true;
+    savePlanner();
+  }
+
+  // адаптация шаблона под период развития
+  function adaptKind(kind) {
+    const pet = H().getPet();
+    const per = window.Growth ? Growth.periodOf(pet).id : 'early';
+    if ((kind === 'school' || kind === 'internet') && ['infancy', 'early'].includes(per)) return 'play';
+    if (kind === 'work' && !['youth', 'adult', 'maturity'].includes(per)) return 'walk';
+    if (kind === 'family' && !['adult', 'maturity', 'youth'].includes(per)) return 'play';
+    if (kind === 'yoga' && !(pet.yogaUnlocked)) return 'fitness';
+    return kind;
+  }
+
+  /* ---------- СОСТОЯНИЕ ПЛАНА ---------- */
+  function itemsFor(offset) {
+    const day = ensureDay(offset);
+    return Object.entries(day.items)
+      .map(([h, v]) => ({ hour: +h, ...v }))
+      .sort((a, b) => a.hour - b.hour);
+  }
+
+  function setItem(offset, hour, kind) {
+    const day = ensureDay(offset);
+    if (!kind) delete day.items[hour];
+    else day.items[hour] = { kind, done: false };
+    savePlanner();
+    render();
+  }
+
+  function toggleDone(offset, hour) {
+    const day = ensureDay(offset);
+    if (day.items[hour]) {
+      day.items[hour].done = !day.items[hour].done;
+      savePlanner();
+      render();
+    }
+  }
+
+  function completion(offset) {
+    const items = itemsFor(offset);
+    if (!items.length) return { total: 0, done: 0, pct: 0 };
+    const done = items.filter(i => i.done).length;
+    return { total: items.length, done, pct: Math.round(done / items.length * 100) };
+  }
+
+  function weekStats() {
+    let total = 0, done = 0;
+    for (let i = 0; i < 7; i++) {
+      const c = completion(i);
+      total += c.total; done += c.done;
+    }
+    return { total, done, pct: total ? Math.round(done / total * 100) : 0 };
+  }
+
+  // отметка выполненного дела (вызывается из действий игры)
+  function note(actionId, opt = {}) {
+    let hit = false;
+    for (let off = 0; off <= 6; off++) {
+      const day = ensureDay(off);
+      Object.entries(day.items).forEach(([h, v]) => {
+        const k = KINDS[v.kind];
+        if (!k || v.done) return;
+        if (k.at === actionId) {
+          // отмечаем, только если время пришло (в пределах 3 часов)
+          const now = new Date().getHours() + new Date().getMinutes() / 60;
+          const diff = Math.abs(now - (+h));
+          if (off === 0 && diff <= 3) { v.done = true; hit = true; }
+        }
+      });
+    }
+    if (hit) {
+      savePlanner();
+      if (!opt.silent) H().toast('Дело из плана выполнено ✅');
+      if (window.Growth) Growth.addHabit(H().getPet(), 'discipline', 4);
+      H().addXp(3);
+      H().addCoins(1);
+    }
+    return hit;
+  }
+
+  /* ---------- ТАЙМЕРЫ ---------- */
+  const TIMER_PRESETS = [
+    { id: 'sleep',  name: 'Сон',        icon: '🌙', mins: 20, onEnd: 'sleep' },
+    { id: 'clean',  name: 'Уборка',     icon: '🧹', mins: 5,  onEnd: 'clean' },
+    { id: 'study',  name: 'Учёба',      icon: '📚', mins: 15, onEnd: 'skill' },
+    { id: 'play',   name: 'Игры',       icon: '🎮', mins: 10, onEnd: 'play' },
+    { id: 'work',   name: 'Работа',     icon: '💼', mins: 15, onEnd: 'work' },
+  ];
+
+  function openTimer(presetId, mins) {
+    stopTimer(true);
+    const preset = TIMER_PRESETS.find(p => p.id === presetId) || TIMER_PRESETS[0];
+    const total = (mins || preset.mins) * 60;
+    state.timer = { id: preset.id, name: preset.name, icon: preset.icon, onEnd: preset.onEnd,
+      total, left: total, started: Date.now(), paused: false };
+    renderTimer();
+    H().toast(`${preset.icon} ${preset.name}: ${Math.round(total / 60)} мин`);
+    H().beep(680, .06);
+    runTimer();
+  }
+
+  function runTimer() {
+    stopTimer(false);
+    state.timers.push(setInterval(() => {
+      const t = state.timer;
+      if (!t || t.paused) return;
+      t.left = Math.max(0, t.total - Math.floor((Date.now() - t.started) / 1000));
+      renderTimer();
+      if (t.left <= 0) { finishTimer(); }
+    }, 500));
+  }
+
+  function stopTimer(clear) {
+    state.timers.forEach(clearInterval);
+    state.timers = [];
+    if (clear) { state.timer = null; renderTimer(); }
+  }
+
+  function finishTimer() {
+    const t = state.timer;
+    stopTimer(false);
+    if (!t) return;
+    state.timer = null;
+    renderTimer();
+    H().melody([880, 1046, 1318]);
+    const pet = H().getPet();
+    if (t.onEnd === 'sleep') {
+      // мягкий сон по таймеру
+      if (window.SleepRitual) { H().toast('Время сна 🌙'); }
+      else H().toast('Пора спать 🌙');
+      H().logSay(`Таймер сна закончился — пора в кроватку.`);
+      if (window.Planner) Planner.addSlotToday('sleep');
+    }
+    if (t.onEnd === 'clean') {
+      note('cleanup');
+      H().toast('Уборка по таймеру — вперёд 🧹');
+      if (window.House) House.open();
+    }
+    if (t.onEnd === 'play') {
+      note('play');
+      H().addStat('mood', 3);
+      H().toast('Игровое время вышло — отдохни глазами 👀');
+    }
+    if (t.onEnd === 'work') {
+      note('work');
+      if (window.NetJob) NetJob.open();
+    }
+    if (t.onEnd === 'skill') {
+      H().addXp(6);
+      H().toast('Учебное время вышло — сделано 💡');
+    }
+    H().logSay(`Таймер «${t.name}» завершён.`);
+    H().save(true);
+  }
+
+  function skipTimer() {
+    stopTimer(true);
+    H().toast('Таймер отменён');
+  }
+
+  function renderTimer() {
+    const host = el('timerBar');
+    if (!host) return;
+    const t = state.timer;
+    if (!t) { host.classList.remove('on'); host.innerHTML = ''; return; }
+    host.classList.add('on');
+    const pct = Math.round((1 - t.left / t.total) * 100);
+    const mm = String(Math.floor(t.left / 60)).padStart(2, '0');
+    const ss = String(t.left % 60).padStart(2, '0');
+    host.innerHTML = `
+      <div class="tb-inner">
+        <span class="tb-ic">${t.icon}</span>
+        <div class="tb-meta">
+          <div class="tb-name">${t.name} <b>${mm}:${ss}</b></div>
+          <div class="tb-bar"><b style="width:${pct}%"></b></div>
+        </div>
+        <button class="tb-btn" id="tbPause">${t.paused ? '▶' : '⏸'}</button>
+        <button class="tb-btn" id="tbStop">✕</button>
+      </div>`;
+    el('tbPause').onclick = () => {
+      if (!t.paused) { t.paused = true; t.pauseAt = Date.now(); }
+      else { t.started += Date.now() - t.pauseAt; t.paused = false; }
+      renderTimer();
+    };
+    el('tbStop').onclick = skipTimer;
+  }
+
+  /* ---------- РЕНДЕР ЭКРАНА ---------- */
+  function open() {
+    el('plannerOverlay').classList.add('on');
+    // пустые дни заполняем шаблоном — день, 3 дня сразу
+    for (let i = 0; i < 3; i++) {
+      const day = ensureDay(i);
+      if (!day.filled && !Object.keys(day.items).length) applyTemplateOffset(i);
+    }
+    render();
+  }
+
+  function close() {
+    el('plannerOverlay').classList.remove('on');
+  }
+
+  function render() {
+    const body = el('plannerBody');
+    if (!body) return;
+    const pet = H().getPet();
+
+    if (state.view === 'day') body.innerHTML = renderDayView();
+    else if (state.view === '3') body.innerHTML = render3View();
+    else body.innerHTML = renderWeekView();
+
+    bindView();
+  }
+
+  function head(title, sub) {
+    return `<div class="cook-head">🗓 ${title} <span class="muted small">${sub}</span>
+      <button class="fit-close" id="plannerX">✕</button></div>`;
+  }
+
+  function viewsBar() {
+    const b = (id, label) => `<button class="pview${state.view === id ? ' on' : ''}" data-view="${id}">${label}</button>`;
+    return `<div class="pviews">${b('day', 'День')}${b('3', '3 дня')}${b('week', 'Неделя')}</div>`;
+  }
+
+  function renderDayView() {
+    const off = state.offset;
+    const d = dayDate(off);
+    const items = itemsFor(off);
+    const c = completion(off);
+    const dayNames = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+    const label = off === 0 ? 'сегодня' : off === 1 ? 'завтра' : off === -1 ? 'вчера'
+      : d.getDate() + '.' + (d.getMonth() + 1);
+
+    const kinds = Object.entries(KINDS);
+    const slots = [];
+    for (let h = 7; h <= 23; h++) {
+      const it = items.find(i => i.hour === h);
+      const k = it ? KINDS[it.kind] : null;
+      slots.push(`<div class="pslot${it ? ' filled' : ''}${it && it.done ? ' done' : ''}">
+        <span class="pslot-h">${String(h).padStart(2, '0')}:00</span>
+        <span class="pslot-k">${k ? k.icon + ' ' + k.name : '<span class="muted small">свободно</span>'}</span>
+        <div class="pslot-btns">
+          <button class="pmini" data-set="${h}">${k ? '✎' : '+'}</button>
+          ${it ? `<button class="pmini ok" data-done="${h}">${it.done ? '↺' : '✓'}</button>` : ''}
+          ${it ? `<button class="pmini del" data-del="${h}">✕</button>` : ''}
+        </div>
+      </div>`);
+    }
+
+    return `${head('Планировщик', `${dayNames[d.getDay()]}, ${d.getDate()}.${d.getMonth() + 1} · ${label}`)}
+      ${viewsBar()}
+      <div class="pnav">
+        <button class="pmini" id="pPrev">←</button>
+        <button class="pmini" id="pToday">сегодня</button>
+        <button class="pmini" id="pNext">→</button>
+        <span class="pct">выполнено ${c.done}/${c.total} (${c.pct}%)</span>
+      </div>
+      <div class="pbar"><b style="width:${c.pct}%"></b></div>
+      <div class="pslots">${slots.join('')}</div>
+      <div class="cook-actions">
+        <button class="btn primary" id="pTemplate">Автошаблон дня</button>
+        <button class="btn" id="pTimer">⏱ Таймер</button>
+      </div>
+      <div class="ptimer-presets">
+        ${TIMER_PRESETS.map(p => `<button class="pill-s" data-timer="${p.id}">${p.icon} ${p.name} ${p.mins}м</button>`).join('')}
+      </div>
+      <div class="muted small">Дела отмечаются сами, когда питомец их выполняет +ожно собрать день заранее.</div>`;
+  }
+
+  function render3View() {
+    const rows = [0, 1, 2].map(off => {
+      const d = dayDate(off);
+      const items = itemsFor(off);
+      const c = completion(off);
+      const list = items.length
+        ? items.map(i => `<span class="chip-d${i.done ? ' done' : ''}" data-jump="${off}:${i.hour}">
+            ${KINDS[i.kind].icon}<b>${String(i.hour).padStart(2, '0')}</b></span>`).join('')
+        : '<span class="muted small">не спланировано</span>';
+      return `<div class="p3row">
+        <div class="p3head">
+          <span>${off === 0 ? 'сегодня' : off === 1 ? 'завтра' : 'послезавтра'}</span>
+          <span class="muted small">${d.getDate()}.${d.getMonth() + 1} · ${c.done}/${c.total}</span>
+        </div>
+        <div class="p3list">${list}</div>
+        <div class="pbar"><b style="width:${c.pct}%"></b></div>
+      </div>`;
+    });
+    return `${head('Три дня', 'обзор')}${viewsBar()}<div class="p3wrap">${rows.join('')}</div>`;
+  }
+
+  function renderWeekView() {
+    const ws = weekStats();
+    const days = [];
+    for (let i = 0; i < 7; i++) {
+      const d = dayDate(i);
+      const c = completion(i);
+      const names = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+      days.push(`<div class="pweek-day${i === 0 ? ' today' : ''}" data-jump="${i}:0">
+        <div class="pwd-nm">${names[d.getDay()]}</div>
+        <div class="pwd-num">${d.getDate()}</div>
+        <div class="pwd-bar"><b style="height:${Math.max(6, c.pct)}%"></b></div>
+        <div class="pwd-pct">${c.total ? c.pct + '%' : '—'}</div>
+      </div>`);
+    }
+    return `${head('Неделя', `выполнено ${ws.done}/${ws.total}`)}${viewsBar()}
+      <div class="pweek">${days.join('')}</div>
+      <div class="pbar"><b style="width:${ws.pct}%"></b></div>
+      <div class="muted small">${ws.pct >= 70 ? 'Отличная неделя — дисциплина растёт 📈'
+        : ws.pct >= 40 ? 'Неплохо, но есть куда расти 🙂'
+        : 'Пока план выполняется редко — попробуй автошаблон дня 🗓'}</div>`;
+  }
+
+  function bindView() {
+    const body = el('plannerBody');
+    const x = el('plannerX');
+    if (x) x.onclick = close;
+    body.querySelectorAll('[data-view]').forEach(b => {
+      b.onclick = () => { state.view = b.dataset.view; render(); };
+    });
+    const prev = el('pPrev'), next = el('pNext'), today = el('pToday');
+    if (prev) prev.onclick = () => { state.offset--; render(); };
+    if (next) next.onclick = () => { state.offset++; render(); };
+    if (today) today.onclick = () => { state.offset = 0; render(); };
+
+    body.querySelectorAll('[data-done]').forEach(b => {
+      b.onclick = () => toggleDone(state.offset, +b.dataset.done);
+    });
+    body.querySelectorAll('[data-del]').forEach(b => {
+      b.onclick = () => setItem(state.offset, +b.dataset.del, null);
+    });
+    body.querySelectorAll('[data-set]').forEach(b => {
+      b.onclick = () => pickKind(state.offset, +b.dataset.set);
+    });
+    body.querySelectorAll('[data-jump]').forEach(b => {
+      b.onclick = () => {
+        const [off, hour] = b.dataset.jump.split(':').map(Number);
+        state.offset = off; state.view = 'day'; render();
+        if (hour) pickKind(off, hour);
+      };
+    });
+    const tpl = el('pTemplate');
+    if (tpl) tpl.onclick = () => {
+      applyTemplateOffset(state.offset);
+      H().toast('День заполнен по шаблону 🗓');
+      H().beep(700, .05);
+      render();
+    };
+    const tim = el('pTimer');
+    if (tim) tim.onclick = () => { openTimer('study', 15); H().toast('Таймер 15 минут запущен ⏱'); };
+    body.querySelectorAll('[data-timer]').forEach(b => {
+      b.onclick = () => { openTimer(b.dataset.timer); close(); };
+    });
+  }
+
+  /* ---------- ВЫБОР ДЕЛА ---------- */
+  function pickKind(offset, hour) {
+    const body = el('plannerBody');
+    const kinds = Object.entries(KINDS);
+    body.innerHTML = `${head('Что в ' + String(hour).padStart(2, '0') + ':00?', 'выберите дело')}
+      <div class="pkind-grid">
+        ${kinds.map(([id, k]) => `<button class="pkind" data-kind="${id}">
+          <span class="pk-ic">${k.icon}</span><span class="pk-nm">${k.name}</span></button>`).join('')}
+        <button class="pkind del" data-kind=""><span class="pk-ic">🗑</span><span class="pk-nm">Убрать</span></button>
+      </div>
+      <div class="cook-actions"><button class="btn" id="pBack">← Назад</button></div>`;
+    el('plannerX').onclick = close;
+    el('pBack').onclick = render;
+    body.querySelectorAll('[data-kind]').forEach(b => {
+      b.onclick = () => {
+        const k = b.dataset.kind || null;
+        setItem(offset, hour, k);
+        H().beep(660, .05);
+      };
+    });
+  }
+
+  function addSlotToday(kind) {
+    const now = new Date().getHours();
+    const day = ensureDay(0);
+    if (!day.items[now]) { day.items[now] = { kind, done: false }; savePlanner(); }
+  }
+
+  function renderHomeCard() {
+    const host = el('planHomeCard');
+    if (!host) return;
+    const c = completion(0);
+    const items = itemsFor(0);
+    const now = new Date().getHours();
+    const next = items.find(i => i.hour >= now && !i.done);
+    host.innerHTML = `
+      <div class="ph-row">
+        <span class="ph-ic">🗓</span>
+        <div class="ph-meta">
+          <div class="ph-title">План на сегодня <span class="muted small">${c.done}/${c.total}</span></div>
+          <div class="muted small">${next ? `дальше: ${KINDS[next.kind].icon} ${KINDS[next.kind].name} в ${String(next.hour).padStart(2, '0')}:00`
+            : c.total ? 'всё по плану сделано ✨' : 'плана пока нет — соберём?'}</div>
+        </div>
+      </div>
+      <div class="pbar"><b style="width:${c.pct}%"></b></div>`;
+  }
+
+  /* ---------- ПУБЛИЧНОЕ API ---------- */
+  window.Planner = {
+    kinds: KINDS,
+    template: TEMPLATE,
+    timers: TIMER_PRESETS,
+    state,
+    open,
+    close,
+    render,
+    renderTimer,
+    note,
+    openTimer,
+    skipTimer,
+    addSlotToday,
+    itemsFor,
+    completion,
+    weekStats,
+    renderHomeCard,
+    ensureDay,
+    load,
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    load();
+    renderTimer();
+    const b = el('plannerOpenBtn');
+    if (b) b.onclick = open;
+  });
+})();
