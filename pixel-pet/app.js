@@ -1216,6 +1216,7 @@ function tick() {
 
   // здоровье, привычки, склад характера
   if (window.Balance) Balance.tickBalance(pet);
+  if (window.Panel) Panel.tickCare(pet, dt);
   if (window.House) House.tickHouse(pet, dt);
   if (window.Hints && Math.random() < 0.02) Hints.maybeBubble();
   if (window.Growth) {
@@ -2326,6 +2327,7 @@ function renderAll() {
   if (window.Balance) Balance.renderBalanceBlock();
   if (window.Growth) Growth.renderProfile();
   if (window.House) House.renderBadge();
+  if (window.Panel && Panel.state.open) Panel.render();
   if (window.Hints) Hints.render();
   if (window.Feelings) Feelings.renderCard();
   if (window.Badges) Badges.check(pet);

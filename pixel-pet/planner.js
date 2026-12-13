@@ -287,13 +287,17 @@
   }
 
   /* ---------- РЕНДЕР ЭКРАНА ---------- */
-  function open() {
-    el('plannerOverlay').classList.add('on');
-    // пустые дни заполняем шаблоном — день, 3 дня сразу
-    for (let i = 0; i < 3; i++) {
+  function seed(days = 3) {
+    // пустые ближайшие дни заполняем шаблоном
+    for (let i = 0; i < days; i++) {
       const day = ensureDay(i);
       if (!day.filled && !Object.keys(day.items).length) applyTemplateOffset(i);
     }
+  }
+
+  function open() {
+    el('plannerOverlay').classList.add('on');
+    seed(7);
     render();
   }
 
@@ -520,6 +524,7 @@
     renderHomeCard,
     ensureDay,
     load,
+    seed,
   };
 
   document.addEventListener('DOMContentLoaded', () => {

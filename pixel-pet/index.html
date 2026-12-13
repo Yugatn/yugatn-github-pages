@@ -22,15 +22,91 @@
 <link rel="stylesheet" href="food.css">
 <link rel="stylesheet" href="extras.css">
 <link rel="stylesheet" href="journal.css">
+<link rel="stylesheet" href="sidebar.css">
 </head>
 <body>
+<!-- ВЫДВИЖНОЕ МЕНЮ СЛЕВА -->
+<aside class="sidebar" id="sidebar">
+  <div class="sb-head">
+    <span>🧰 Меню игры</span>
+    <button class="sb-close" id="sbClose">✕</button>
+  </div>
+  <div class="sb-scroll">
+    <div class="sb-sec">
+      <div class="sb-label">💡 Подсказки</div>
+      <div id="sbHints"></div>
+    </div>
+    <div class="sb-sec">
+      <div class="sb-label">🗓 Дела и забота</div>
+      <div class="sb-mini" id="sbPlanMini"></div>
+      <button class="btn sb-btn" data-sb="calendar">📅 Календарь дел</button>
+      <button class="btn sb-btn" data-sb="check">🫶 Проверить питомца</button>
+      <div class="sb-care" id="sbCare"></div>
+    </div>
+    <div class="sb-sec">
+      <div class="sb-label">🛠 Инструменты</div>
+      <div class="sb-tabs">
+        <button class="sb-tab on" data-tool="calc">🧮 Счёт</button>
+        <button class="sb-tab" data-tool="timer">⏱ Таймер</button>
+        <button class="sb-tab" data-tool="alarm">⏰ Будильник</button>
+      </div>
+      <div class="sb-tool" id="toolCalc">
+        <div class="calc-disp" id="calcDisp">0</div>
+        <div class="calc-pad">
+          <button data-c="C">C</button><button data-c="(">(</button><button data-c=")">)</button><button data-c="/">÷</button>
+          <button data-c="7">7</button><button data-c="8">8</button><button data-c="9">9</button><button data-c="*">×</button>
+          <button data-c="4">4</button><button data-c="5">5</button><button data-c="6">6</button><button data-c="-">−</button>
+          <button data-c="1">1</button><button data-c="2">2</button><button data-c="3">3</button><button data-c="+">+</button>
+          <button data-c="0">0</button><button data-c=".">.</button><button data-c="del">⌫</button><button data-c="=">=</button>
+        </div>
+      </div>
+      <div class="sb-tool" id="toolTimer" style="display:none">
+        <div class="tool-row">
+          <input class="tool-in" id="timerMin" type="number" min="1" max="180" value="10">
+          <span class="muted small">мин</span>
+          <button class="btn sb-btn" id="timerStart">Старт</button>
+        </div>
+        <div class="tool-disp" id="timerDisp">10:00</div>
+        <div class="cook-actions">
+          <button class="btn" id="timerPause">⏸ Пауза</button>
+          <button class="btn" id="timerReset">✕ Сброс</button>
+        </div>
+        <div class="sb-presets">
+          <button class="pill-s" data-tmin="5">5 мин</button>
+          <button class="pill-s" data-tmin="10">10 мин</button>
+          <button class="pill-s" data-tmin="25">25 мин</button>
+        </div>
+      </div>
+      <div class="sb-tool" id="toolAlarm" style="display:none">
+        <div class="tool-row">
+          <input class="tool-in" id="alarmTime" type="time" value="08:00">
+          <input class="tool-in" id="alarmLabel" type="text" maxlength="18" placeholder="подпись">
+          <button class="btn sb-btn" id="alarmAdd">+</button>
+        </div>
+        <div id="alarmList" class="alarm-list"></div>
+      </div>
+    </div>
+    <div class="sb-sec">
+      <div class="sb-label">📚 Учебник</div>
+      <div class="muted small" id="sbBookProgress"></div>
+      <button class="btn sb-btn primary" data-sb="book">📚 Открыть учебник</button>
+      <button class="btn sb-btn" data-sb="tour">🎓 Экскурсия</button>
+      <button class="btn sb-btn" data-sb="glossary">📖 Словарик</button>
+    </div>
+  </div>
+</aside>
+<div class="sb-backdrop" id="sbBackdrop"></div>
+
 <div id="app">
   <div class="wrap">
 
     <header class="hud">
       <div class="hud-left">
+        <button class="sb-open" id="sbOpen" aria-label="Меню игры">☰</button>
+        <div class="hud-name">
         <div class="name" id="petName">—</div>
         <div class="sub" id="petSub">—</div>
+        </div>
       </div>
       <div class="hud-right">
         <div class="clock" id="clock">--:--</div>
@@ -191,6 +267,16 @@
         <div class="career-box">
           <div class="career-body" id="careerBody"></div>
         </div>
+      </div>
+
+      <!-- УЧЕБНИК -->
+      <div class="overlay book" id="bookOverlay">
+        <div class="cook-box"><div class="cook-body" id="bookBody"></div></div>
+      </div>
+
+      <!-- КАЛЕНДАРЬ -->
+      <div class="overlay calendar" id="calendarOverlay">
+        <div class="cook-box"><div class="cook-body" id="calendarBody"></div></div>
       </div>
 
       <!-- ПОМОЩЬ -->
@@ -471,6 +557,8 @@
 <script src="planner.js"></script>
 <script src="hints.js"></script>
 <script src="journal.js"></script>
+<script src="textbook.js"></script>
+<script src="panel.js"></script>
 <script src="game.js"></script>
 <script src="app.js"></script>
 <script>

@@ -254,6 +254,13 @@
       </div>
 
       <div class="card">
+        <div class="h">Забота владельца</div>
+        <div class="hp-row"><span>🫶 Чувство заботы</span><b>${Math.round((pet.care && pet.care.score) || 0)}%</b></div>
+        <div class="hp-bar"><b style="width:${Math.round((pet.care && pet.care.score) || 0)}%;background:linear-gradient(90deg,#ff9ecd,#ffd166)"></b></div>
+        <div class="muted small">проверок: ${(pet.care && pet.care.checks) || 0} · подряд дней: ${(pet.care && pet.care.streak) || 0}. Частые проверки — это тепло, а не контроль.</div>
+      </div>
+
+      <div class="card">
         <div class="h">Привычки</div>
         <div class="habit-list">${d.habits.map(h => `
           <div class="habit-row${h.value >= 40 ? ' on' : ''}${h.good ? '' : ' bad'}">
