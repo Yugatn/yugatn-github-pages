@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="sidebar.css">
 <link rel="stylesheet" href="praise.css">
 <link rel="stylesheet" href="drawers.css">
+<link rel="stylesheet" href="dream.css">
 </head>
 <body>
 <!-- ВИДИМЫЕ КРАЕШКИ ВЫДВИЖНЫХ ЯЩИКОВ -->
@@ -227,12 +228,17 @@
           </div>
         </div>
 
+        <div class="sr-stage sr-arcade" id="srStageArcade">
+          <div class="da-wrap" id="daBody"></div>
+        </div>
+
         <div class="sr-stage sr-end" id="srStageEnd">
           <div class="sr-end-box">
             <div class="sr-end-title">💤 Сон продолжается</div>
             <div id="srEndBody"></div>
             <div class="sr-end-actions">
               <button class="btn" id="srAgain">🌙 Ещё забег</button>
+              <button class="btn" id="srArcadeBtn">🌌 Мир сна</button>
               <button class="btn primary" id="srDone">Спать дальше</button>
             </div>
           </div>
@@ -578,6 +584,7 @@
 <script src="textbook.js"></script>
 <script src="panel.js"></script>
 <script src="drawers.js"></script>
+<script src="dream.js"></script>
 <script src="praise.js"></script>
 <script src="game.js"></script>
 <script src="app.js"></script>

@@ -357,7 +357,7 @@
   }
 
   function phase(name) {
-    const stages = { night: el('srStageNight'), fly: el('srStageFly'), dream: el('srStageDream'), end: el('srStageEnd') };
+    const stages = { night: el('srStageNight'), fly: el('srStageFly'), dream: el('srStageDream'), end: el('srStageEnd'), arcade: el('srStageArcade') };
     Object.entries(stages).forEach(([k, n]) => { if (n) n.classList.toggle('on', k === name); });
   }
 
@@ -429,6 +429,19 @@
   }
 
   function startDream() {
+    // сон начинается с Мира сна: выбери приключение
+    showArcade();
+  }
+
+  function showArcade() {
+    clearTimers();
+    DreamRun.stop();
+    phase('arcade');
+    if (window.DreamArcade) DreamArcade.open();
+    else startRunner();
+  }
+
+  function startRunner() {
     const st = H().getState ? H().getState() : {};
     DreamRun.start({
       onEnd: (res) => endDream(res),
@@ -487,14 +500,18 @@
     play(opts) { play._onDone = (opts && opts.onDone) || null; play(opts); },
     skip: skipToDream,
     close: finishAndClose,
-    newRun() { phase('dream'); startDream(); },
+    newRun() { phase('dream'); startRunner(); },
+    runner() { phase('dream'); startRunner(); },
+    showArcade,
     isRunning() { return busy; },
   };
 
   // кнопки в оверлее
   document.addEventListener('DOMContentLoaded', () => {
     const again = el('srAgain');
-    if (again) again.onclick = () => { phase('dream'); startDream(); };
+    if (again) again.onclick = () => { phase('dream'); startRunner(); };
+    const arcadeBtn = el('srArcadeBtn');
+    if (arcadeBtn) arcadeBtn.onclick = () => showArcade();
     const done = el('srDone');
     if (done) done.onclick = () => finishAndClose();
     const skip = el('srSkip');
@@ -502,7 +519,7 @@
     const drJump = el('drJump');
     if (drJump) drJump.onclick = () => DreamRun.jump();
     const drClose = el('drClose');
-    if (drClose) drClose.onclick = () => { DreamRun.stop(); finishAndClose(); };
+    if (drClose) drClose.onclick = () => { DreamRun.stop(); showArcade(); };
     const canvas = el('drCanvas');
     if (canvas) canvas.addEventListener('pointerdown', e => { e.preventDefault(); DreamRun.jump(); });
     window.addEventListener('keydown', e => {

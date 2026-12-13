@@ -11,9 +11,9 @@
   background:linear-gradient(180deg,#1a1638,#12102e);color:#ffd166;
   border:2px solid #ffd16655;box-shadow:0 4px 18px #0009;
   transition:transform .15s ease,opacity .25s ease,background .2s,padding .2s}
-.edge-left{left:max(0px,env(safe-area-inset-left));border-left:none;border-radius:0 14px 14px 0;
+.edge-left{left:0;left:env(safe-area-inset-left,0px);border-left:none;border-radius:0 14px 14px 0;
   animation:etGlowL 3.2s ease-in-out infinite}
-.edge-right{right:max(0px,env(safe-area-inset-right));border-right:none;border-radius:14px 0 0 14px;
+.edge-right{right:0;right:env(safe-area-inset-right,0px);border-right:none;border-radius:14px 0 0 14px;
   color:#8fe3ff;border-color:#8fe3ff55;background:linear-gradient(180deg,#141738,#0e1130);
   animation:etGlowR 3.2s ease-in-out .8s infinite}
 .et-ic{font-size:15px;line-height:1}

@@ -485,6 +485,7 @@ function defaultPet() {
     born: now,
     xp: 0,
     coins: 40,
+    weight: 100,
     stats: { hunger: 75, energy: 80, mood: 75, clean: 80 },
     species: 'blob',
     colors: { body: '#8ce38c', accent: '#5bbf5b' },
@@ -1162,6 +1163,11 @@ function tickOffline(fromTs) {
   }
   addStat('mood', -4 * dtH);
   addStat('clean', -3 * dtH);
+  // вес: голод отощает, сытость восстанавливает (питомец не умирает — худеет)
+  if (pet.weight == null) pet.weight = 100;
+  pet.weight = Math.max(45, Math.min(125,
+    pet.weight - dtH * (pet.stats.hunger < 25 ? 2.4 : 0.3) + (pet.stats.hunger > 65 ? dtH * 1.1 : 0)));
+  checkWeightBand();
   const poops = Math.floor(dtH / 2.4);
   for (let i = 0; i < Math.min(poops, 4); i++) spawnPoop(true);
   if (pet.stats.hunger < 20 || pet.stats.clean < 20) addStat('mood', -8);
@@ -1173,6 +1179,63 @@ function spawnPoop(silent) {
   if (pet.poops.length >= 5) return;
   pet.poops.push({ id: Math.random().toString(36).slice(2, 8), x: 10 + Math.random() * 70 });
   if (!silent) addStat('clean', -6);
+}
+
+/* ---------- ВЕС: голод худеет, но не убивает ---------- */
+function weightBand() {
+  const w = pet.weight == null ? 100 : pet.weight;
+  return w < 65 ? 'thin' : w > 115 ? 'chubby' : 'norm';
+}
+
+function checkWeightBand() {
+  const band = weightBand();
+  if (pet._wBand === undefined) { pet._wBand = band; return; }
+  if (pet._wBand === band) return;
+  const prev = pet._wBand;
+  pet._wBand = band;
+  if (band === 'thin' && prev !== 'thin') {
+    logSay('Питомец заметно похудел от голода — пора покормить!');
+    if (window.Journal) Journal.add('Питомец похудел от голода — нужно кормить чаще', { icon: '⚠️' });
+    bubble('я похудел… покорми меня 🥺');
+    addStat('mood', -3);
+  } else if (band === 'norm' && prev === 'thin') {
+    logSay('Питомец снова в нормальной форме — откормился.');
+    if (window.Journal) Journal.add('Питомец откормился и снова в форме', { icon: '🍽' });
+    bubble('я снова в форме! 🍖');
+    setFace('happy', 2000);
+  } else if (band === 'chubby' && prev !== 'chubby') {
+    logSay('Питомец немного растолстел — самое время для зарядки.');
+    if (window.Journal) Journal.add('Питомец растолстел — поможет зарядка', { icon: '💪' });
+    bubble('кажется, я пышный… 💪');
+  } else if (band === 'norm' && prev === 'chubby') {
+    logSay('Питомец пришёл в форму.');
+  }
+  renderAll();
+}
+
+/* ---------- СМЕНА ЭТАПА: заметные изменения ---------- */
+function stageUpFx(newIdx) {
+  const st = STAGES[newIdx] || { name: 'новый этап' };
+  melody([523, 659, 784, 1046, 1318]);
+  setFace('happy', 2800);
+  toast(`🎉 Новый этап: «${st.name}»!`);
+  bubble('Я расту! 🎉');
+  logSay(`Питомец вырос — новый этап: «${st.name}».`);
+  floatFxAt('#petMover', '🎉');
+  floatFxAt('#petMover', '⭐');
+  floatFxAt('#petMover', '🌟');
+  if (window.Journal) Journal.add(`Новый этап развития: «${st.name}»`, { icon: '🌟' });
+  if (window.Praise) Praise.fire('growth', pet);
+}
+
+function checkStageChange() {
+  const sIdx = stageIndex();
+  if (pet._stage === undefined) { pet._stage = sIdx; return; }
+  if (sIdx === pet._stage) return;
+  const up = sIdx > pet._stage;
+  pet._stage = sIdx;
+  if (up) stageUpFx(sIdx);
+  renderAll();
 }
 
 function tick() {
@@ -1187,6 +1250,13 @@ function tick() {
 
   addStat('hunger', -0.11 * perMin);            // ~6.6 в час
   addStat('clean', -0.05 * perMin);             // ~3 в час
+
+  // вес: голод худеет (питомец не умирает — худеет), сытость восстанавливает
+  if (pet.weight == null) pet.weight = 100;
+  if (pet.stats.hunger < 25) pet.weight = Math.max(45, pet.weight - 4.5 * dt / 3600);
+  else if (pet.stats.hunger > 65) pet.weight = Math.min(125, pet.weight + 2.2 * dt / 3600);
+  checkWeightBand();
+  checkStageChange();
   if (weatherOf() === 'rain' && outdoorOn() && !pet.sleeping) addStat('mood', -0.06 * perMin);
 
   if (pet.sleeping) {
@@ -1852,6 +1922,16 @@ function renderStage() {
   const svg = document.getElementById('petSvg');
   if (!svg) return;
   paint(svg, pet, currentFace());
+
+  // визуальный рост: этап увеличивает питомца, голод — худеет (но не исчезает)
+  const sIdx = Math.min(stageIndex(), 9);
+  const stageScale = [0.58, 0.68, 0.78, 0.88, 1, 1.05, 1.09, 1.12, 1.14, 1.15][sIdx];
+  const w = pet.weight == null ? 100 : pet.weight;
+  const thin = Math.max(0, Math.min(1, (w - 45) / 55));       // 0 — худой, 1 — норма/пышный
+  const base = 108;
+  svg.style.width = Math.round(base * stageScale * (0.8 + 0.2 * thin)) + 'px';
+  svg.style.height = Math.round(base * stageScale * (1 + 0.12 * (1 - thin))) + 'px';
+
   svg.classList.toggle('walk', !pet.sleeping && ui.face === 'idle' && !document.hidden);
   svg.classList.toggle('sleeping', pet.sleeping);
   svg.classList.toggle('sad', !pet.sleeping && (pet.stats.mood < 28 || pet.stats.hunger < 20));
@@ -2073,6 +2153,8 @@ function renderCare() {
   const st = pet.stats;
   const rows = [
     ['Возраст', Math.floor(ageHours()) + ' ч'],
+    ['Вес', (pet.weight == null ? 100 : Math.round(pet.weight)) + ' · ' +
+      ({ thin: 'худой', norm: 'норма', chubby: 'пышный' }[weightBand()])],
     ['Сытость', Math.round(st.hunger) + '%'],
     ['Энергия', Math.round(st.energy) + '%'],
     ['Настроение', Math.round(st.mood) + '%'],

@@ -1,13 +1,17 @@
-/* Service worker: офлайн-кеш и установка как приложение */
-const CACHE = 'pixel-pet-v5';
+/* Service worker: офлайн-кеш и установка как приложение.
+   Стратегия: сеть прежде кэша — обновления доходят сразу,
+   офлайн работает из кэша. */
+const CACHE = 'pixel-pet-v6';
 const FILES = [
   './', './index.html', './styles.css', './rooms.css', './skills.css', './birth.css',
   './strategy.css', './sleep.css', './meditation.css', './life.css', './growth.css',
-  './food.css', './extras.css', './journal.css', './sidebar.css','./praise.css',
+  './food.css', './extras.css', './journal.css', './sidebar.css', './praise.css',
+  './drawers.css', './dream.css',
   './rooms.js', './skills.js', './birth.js', './strategy.js', './sleep.js',
   './meditation.js', './life.js', './growth.js', './fitness.js', './career.js',
-  './food.js', './clean.js', './netjob.js', './planner.js', './hints.js', './journal.js', './textbook.js', './panel.js','./praise.js',
-  './game.js', './app.js', './manifest.json', './icon.svg',
+  './food.js', './clean.js', './netjob.js', './planner.js', './hints.js', './journal.js',
+  './textbook.js', './panel.js', './praise.js', './drawers.js', './dream.js',
+  './game.js', './app.js', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png',
 ];
 
 self.addEventListener('install', e => {
@@ -22,11 +26,16 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  if (url.origin !== location.origin) return; // внешние ресурсы — как есть
+  // сеть прежде кэша: свежая версия всегда побеждает
   e.respondWith(
-    caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
+    fetch(e.request).then(res => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
       return res;
-    }).catch(() => caches.match('./index.html')))
+    }).catch(() =>
+      caches.match(e.request).then(hit => hit || caches.match('./index.html'))
+    )
   );
 });

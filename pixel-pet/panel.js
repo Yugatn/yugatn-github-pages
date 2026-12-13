@@ -553,7 +553,18 @@
     if (bd) bd.onclick = closeSidebar;
 
     // видимые краешки выдвижных ящиков управляются из drawers.js
-    // (тап/перетаскивание), здесь только синхронизация класса .on
+    // (тап/перетаскивание); если тот файл не загрузился — простой тап-фолбэк
+    if (!window.__edgeTabsBound) {
+      const eLf = el('edgeLeft');
+      if (eLf) eLf.onclick = () => st.open ? closeSidebar() : openSidebar();
+      const eRf = el('edgeRight');
+      if (eRf) eRf.onclick = () => {
+        if (!window.Planner) return;
+        const o = el('plannerOverlay');
+        if (o && o.classList.contains('on')) Planner.close();
+        else Planner.open();
+      };
+    }
 
     document.querySelectorAll('.sb-tab').forEach(b => b.onclick = () => setTool(b.dataset.tool));
 

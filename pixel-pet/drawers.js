@@ -122,5 +122,7 @@
     const left = el('edgeLeft'), right = el('edgeRight');
     if (left) bindTab(left, 'left');
     if (right) bindTab(right, 'right');
+    window.__edgeTabsBound = true;
   });
+  window.__edgeTabsBound = true;
 })();
