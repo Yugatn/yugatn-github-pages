@@ -463,8 +463,11 @@
      ========================================================= */
   function openSidebar() {
     st.open = true;
+    // ящики взаимно исключают друг друга
+    if (window.Planner) Planner.close();
     el('sidebar').classList.add('on');
     el('sbBackdrop').classList.add('on');
+    const e = el('edgeLeft'); if (e) e.classList.add('on');
     render();
     H().beep(600, .04);
   }
@@ -472,6 +475,7 @@
     st.open = false;
     el('sidebar').classList.remove('on');
     el('sbBackdrop').classList.remove('on');
+    const e = el('edgeLeft'); if (e) e.classList.remove('on');
   }
 
   function setTool(tool) {
@@ -547,6 +551,17 @@
     const bd = el('sbBackdrop');
     if (bd) bd.onclick = closeSidebar;
 
+    // видимые краешки выдвижных ящиков
+    const eL = el('edgeLeft');
+    if (eL) eL.onclick = () => st.open ? closeSidebar() : openSidebar();
+    const eR = el('edgeRight');
+    if (eR) eR.onclick = () => {
+      if (!window.Planner) return;
+      const o = el('plannerOverlay');
+      if (o && o.classList.contains('on')) Planner.close();
+      else Planner.open();
+    };
+
     document.querySelectorAll('.sb-tab').forEach(b => b.onclick = () => setTool(b.dataset.tool));
 
     document.querySelectorAll('[data-c]').forEach(b => {
@@ -554,13 +569,14 @@
     });
 
     document.addEventListener('keydown', e => {
-      if (!st.open || st.tool !== 'calc') return;
+      if (!st.open) return;
       if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (e.key === 'Escape') { closeSidebar(); return; }
+      if (st.tool !== 'calc') return;
       const k = e.key;
       if (/^[0-9+\-*/().]$/.test(k)) { calcPress(k); e.preventDefault(); }
       else if (k === 'Enter') { calcPress('='); e.preventDefault(); }
       else if (k === 'Backspace') { calcPress('del'); e.preventDefault(); }
-      else if (k === 'Escape') closeSidebar();
     });
 
     const tStart = el('timerStart');

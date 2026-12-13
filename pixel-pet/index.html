@@ -24,8 +24,21 @@
 <link rel="stylesheet" href="journal.css">
 <link rel="stylesheet" href="sidebar.css">
 <link rel="stylesheet" href="praise.css">
+<link rel="stylesheet" href="drawers.css">
 </head>
 <body>
+<!-- ВИДИМЫЕ КРАЕШКИ ВЫДВИЖНЫХ ЯЩИКОВ -->
+<button class="edge-tab edge-left" id="edgeLeft" aria-label="Инструменты: калькулятор, таймер, будильник">
+  <span class="et-ic">🧮</span>
+  <span class="et-tx">ИНСТРУМЕНТЫ</span>
+  <span class="et-arrow">▶</span>
+</button>
+<button class="edge-tab edge-right" id="edgeRight" aria-label="Календарь планировщика дел">
+  <span class="et-arrow">◀</span>
+  <span class="et-tx">ПЛАН ДЕЛ</span>
+  <span class="et-ic">🗓</span>
+</button>
+
 <!-- ВЫДВИЖНОЕ МЕНЮ СЛЕВА -->
 <aside class="sidebar" id="sidebar">
   <div class="sb-head">
@@ -34,18 +47,7 @@
   </div>
   <div class="sb-scroll">
     <div class="sb-sec">
-      <div class="sb-label">💡 Подсказки</div>
-      <div id="sbHints"></div>
-    </div>
-    <div class="sb-sec">
-      <div class="sb-label">🗓 Дела и забота</div>
-      <div class="sb-mini" id="sbPlanMini"></div>
-      <button class="btn sb-btn" data-sb="calendar">📅 Календарь дел</button>
-      <button class="btn sb-btn" data-sb="check">🫶 Проверить питомца</button>
-      <div class="sb-care" id="sbCare"></div>
-    </div>
-    <div class="sb-sec">
-      <div class="sb-label">🛠 Инструменты</div>
+      <div class="sb-label">🛠 Инструменты · калькулятор, таймер, будильник</div>
       <div class="sb-tabs">
         <button class="sb-tab on" data-tool="calc">🧮 Счёт</button>
         <button class="sb-tab" data-tool="timer">⏱ Таймер</button>
@@ -88,6 +90,17 @@
       </div>
     </div>
     <div class="sb-sec">
+      <div class="sb-label">💡 Подсказки</div>
+      <div id="sbHints"></div>
+    </div>
+    <div class="sb-sec">
+      <div class="sb-label">🗓 Дела и забота</div>
+      <div class="sb-mini" id="sbPlanMini"></div>
+      <button class="btn sb-btn" data-sb="calendar">📅 Календарь дел</button>
+      <button class="btn sb-btn" data-sb="check">🫶 Проверить питомца</button>
+      <div class="sb-care" id="sbCare"></div>
+    </div>
+    <div class="sb-sec">
       <div class="sb-label">📚 Учебник</div>
       <div class="muted small" id="sbBookProgress"></div>
       <button class="btn sb-btn primary" data-sb="book">📚 Открыть учебник</button>
@@ -97,6 +110,12 @@
   </div>
 </aside>
 <div class="sb-backdrop" id="sbBackdrop"></div>
+
+<!-- ВЫДВИЖНОЙ ЯЩИК СПРАВА: КАЛЕНДАРЬ ПЛАНИРОВЩИКА ДЕЛ -->
+<aside class="pdrawer" id="plannerOverlay">
+  <div class="cook-body" id="plannerBody"></div>
+</aside>
+<div class="pd-backdrop" id="pdBackdrop"></div>
 
 <div id="app">
   <div class="wrap">
@@ -296,10 +315,7 @@
         <div class="cook-box"><div class="cook-body" id="netJobBody"></div></div>
       </div>
 
-      <!-- ПЛАНИРОВЩИК -->
-      <div class="overlay planner" id="plannerOverlay">
-        <div class="cook-box"><div class="cook-body" id="plannerBody"></div></div>
-      </div>
+      <!-- ПЛАНИРОВЩИК теперь в правом выдвижном ящике (см. ниже) -->
 
       <!-- КУХНЯ -->
       <div class="overlay cook" id="cookOverlay">

@@ -297,13 +297,19 @@
   }
 
   function open() {
+    // ящики взаимно исключают друг друга
+    if (window.Panel && Panel.state && Panel.state.open) Panel.close();
     el('plannerOverlay').classList.add('on');
+    const bd = el('pdBackdrop'); if (bd) bd.classList.add('on');
+    const e = el('edgeRight'); if (e) e.classList.add('on');
     seed(7);
     render();
   }
 
   function close() {
     el('plannerOverlay').classList.remove('on');
+    const bd = el('pdBackdrop'); if (bd) bd.classList.remove('on');
+    const e = el('edgeRight'); if (e) e.classList.remove('on');
   }
 
   function render() {
@@ -320,6 +326,7 @@
 
   function head(title, sub) {
     return `<div class="cook-head">🗓 ${title} <span class="muted small">${sub}</span>
+      <button class="fit-close" id="plannerMonth" title="Календарь на месяц">📅</button>
       <button class="fit-close" id="plannerX">✕</button></div>`;
   }
 
@@ -420,6 +427,8 @@
     const body = el('plannerBody');
     const x = el('plannerX');
     if (x) x.onclick = close;
+    const mo = el('plannerMonth');
+    if (mo) mo.onclick = () => { close(); if (window.Panel) Panel.openCalendar(); };
     body.querySelectorAll('[data-view]').forEach(b => {
       b.onclick = () => { state.view = b.dataset.view; render(); };
     });
@@ -470,6 +479,8 @@
       </div>
       <div class="cook-actions"><button class="btn" id="pBack">← Назад</button></div>`;
     el('plannerX').onclick = close;
+    const mo2 = el('plannerMonth');
+    if (mo2) mo2.onclick = () => { close(); if (window.Panel) Panel.openCalendar(); };
     el('pBack').onclick = render;
     body.querySelectorAll('[data-kind]').forEach(b => {
       b.onclick = () => {
@@ -518,6 +529,7 @@
     note,
     openTimer,
     skipTimer,
+    toggleDone,
     addSlotToday,
     itemsFor,
     completion,
@@ -533,5 +545,10 @@
     renderTimer();
     const b = el('plannerOpenBtn');
     if (b) b.onclick = open;
+    const bd = el('pdBackdrop');
+    if (bd) bd.onclick = close;
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && el('plannerOverlay').classList.contains('on')) close();
+    });
   });
 })();

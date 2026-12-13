@@ -1,0 +1,50 @@
+/* ================================
+   ВИДИМЫЕ КРАЕШКИ ВЫДВИЖНЫХ ЯЩИКОВ
+   слева  — калькулятор, таймер, будильник
+   справа — календарь планировщика дел
+   ================================ */
+
+/* ---------- краешки-ручки у краёв экрана ---------- */
+.edge-tab{position:fixed;top:50%;transform:translateY(-50%);z-index:79;
+  display:flex;flex-direction:column;align-items:center;gap:7px;
+  font-family:inherit;cursor:pointer;padding:13px 5px;
+  background:linear-gradient(180deg,#1a1638,#12102e);color:#ffd166;
+  border:2px solid #ffd16655;box-shadow:0 4px 18px #0009;
+  transition:transform .15s ease,opacity .25s ease,background .2s}
+.edge-left{left:0;border-left:none;border-radius:0 14px 14px 0;
+  animation:etGlowL 3.2s ease-in-out infinite}
+.edge-right{right:0;border-right:none;border-radius:14px 0 0 14px;
+  color:#8fe3ff;border-color:#8fe3ff55;background:linear-gradient(180deg,#141738,#0e1130);
+  animation:etGlowR 3.2s ease-in-out .8s infinite}
+.et-ic{font-size:15px;line-height:1}
+.et-tx{writing-mode:vertical-rl;font-size:7px;letter-spacing:2px;color:#cfd6ff}
+.et-arrow{font-size:9px;line-height:1;opacity:.85}
+.edge-tab:active{transform:translateY(-50%) scale(.93)}
+.edge-tab.on{background:linear-gradient(180deg,#2b2350,#221c44)}
+.edge-tab:focus-visible{outline:2px solid #ffd166;outline-offset:2px}
+@keyframes etGlowL{0%,100%{box-shadow:0 4px 18px #0009}50%{box-shadow:0 0 20px 3px #ffd16644}}
+@keyframes etGlowR{0%,100%{box-shadow:0 4px 18px #0009}50%{box-shadow:0 0 20px 3px #8fe3ff44}}
+@media (max-height:560px){.et-tx{display:none}}
+@media (max-width:380px){.edge-tab{padding:9px 3px;gap:5px}}
+
+/* пока открыто модальное окно или мини-игра — краешки не мешают */
+body:has(.overlay.on) .edge-tab{opacity:0;pointer-events:none}
+
+/* ---------- правый ящик: календарь планировщика дел ---------- */
+.pdrawer{position:fixed;top:0;right:0;bottom:0;width:min(380px,92vw);z-index:90;
+  background:linear-gradient(180deg,#151233,#0d0b20);border-left:3px solid #8fe3ff44;
+  transform:translateX(103%);transition:transform .22s cubic-bezier(.3,.9,.3,1);
+  display:flex;flex-direction:column;box-shadow:-8px 0 30px #000a}
+.pdrawer.on{transform:translateX(0)}
+.pd-backdrop{position:fixed;inset:0;z-index:89;background:#04050bcc;display:none}
+.pd-backdrop.on{display:block}
+
+.pdrawer .cook-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  padding:0 10px calc(14px + env(safe-area-inset-bottom))}
+.pdrawer .cook-head{position:sticky;top:0;z-index:2;margin:0 -10px 8px;
+  padding:12px 10px 9px;background:#12102ef2;backdrop-filter:blur(4px);
+  border-bottom:2px solid #2a2350}
+.pdrawer .cook-head .fit-close{margin-left:0}
+.pdrawer #plannerMonth{margin-left:auto}
+.pdrawer .fit-close{background:#1d1a3a;border:2px solid #3a3468;color:#dfe4ff}
+.pdrawer .fit-close:active{background:#2b2350}
