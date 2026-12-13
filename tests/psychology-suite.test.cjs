@@ -2466,3 +2466,30 @@ test("addictions-habits v4 & batteries 10-route upgrade: Prochaska stages, 30-da
     assert.ok(batHtml.includes(id), `batteries.html includes route ${id}`);
   }
 });
+
+test("addictions-habits: Next and Finish buttons block advancing without an explicit answer", () => {
+  const html = read("psychology/addictions-habits/index.html");
+  assert.ok(html.includes('id="nextBtn" disabled'), "nextBtn starts disabled");
+  assert.ok(html.includes('id="finishBtn" hidden disabled'), "finishBtn starts disabled");
+  assert.ok(html.includes('id="qGuardNote"'), "displays inline guard note when unanswered");
+
+  const js = extractInlineScript(html);
+  const mod = { exports: {} };
+  vm.runInNewContext(js, {
+    module: mod, exports: mod.exports,
+    Math, Date, JSON, Object, Array, Number, String, Boolean, RegExp, Set, Map, parseInt, parseFloat, isNaN, isFinite, console
+  });
+  const { ITEMS, canAdvanceQuestion, findFirstUnansweredIndex } = mod.exports;
+
+  assert.equal(canAdvanceQuestion(ITEMS[0], {}), false, "blocks advancing when unanswered");
+  assert.equal(canAdvanceQuestion(ITEMS[0], { alcohol: "bogus" }), false, "blocks advancing on invalid choice");
+  assert.equal(canAdvanceQuestion(ITEMS[0], { alcohol: "daily" }), true, "allows advancing once frequency selected");
+  assert.equal(canAdvanceQuestion(ITEMS[0], { alcohol: "skip" }), true, "allows advancing when explicit option 9 (skip) is chosen");
+
+  const partial = { alcohol: "daily", coffee: "multi_week" };
+  assert.equal(findFirstUnansweredIndex(ITEMS, partial), 1, "finds first unanswered item index (nicotine)");
+
+  const full = {};
+  ITEMS.forEach(it => { full[it.id] = "never"; });
+  assert.equal(findFirstUnansweredIndex(ITEMS, full), -1, "returns -1 when every item is answered");
+});

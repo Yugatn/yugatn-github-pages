@@ -23,7 +23,10 @@ h1{font-size:clamp(24px,4.5vw,36px);line-height:1.18;margin:6px 0 8px}
 .sub-card{background:#0b1716;border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
 .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .btn{padding:10px 15px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;font-weight:650;font-size:14px;cursor:pointer}
-.btn:hover{border-color:var(--accent)}
+.btn:hover:not(:disabled){border-color:var(--accent)}
+.btn:disabled{opacity:.42;cursor:not-allowed;filter:saturate(.55)}
+.q-guard-note{font-size:13px;color:var(--muted);margin:0 0 10px}
+.q-guard-note.warn{color:var(--warn);font-weight:600}
 .btn.primary{background:var(--accent);color:#06231a;border-color:var(--accent)}
 html[data-theme="light"] .btn.primary,html[data-psy-theme="light"] .btn.primary{color:#ffffff}
 .btn.sm{padding:6px 10px;font-size:12.5px}
@@ -224,10 +227,12 @@ html[data-theme="light"] .cl-bar,html[data-psy-theme="light"] .cl-bar{background
 
     <div class="opts" id="optsBox" role="radiogroup" aria-label="Варианты частоты"></div>
 
+    <p class="q-guard-note no-print" id="qGuardNote" role="status" aria-live="polite">Выберите один из 9 вариантов ответа выше, чтобы перейти к следующему вопросу.</p>
+
     <div class="controls no-print">
       <button type="button" class="btn" id="prevBtn">Назад</button>
-      <button type="button" class="btn" id="nextBtn">Далее</button>
-      <button type="button" class="btn primary" id="finishBtn" hidden>К уточняющим вопросам</button>
+      <button type="button" class="btn" id="nextBtn" disabled title="Сначала выберите вариант ответа">Далее</button>
+      <button type="button" class="btn primary" id="finishBtn" hidden disabled title="Сначала выберите вариант ответа">К уточняющим вопросам</button>
     </div>
   </section>
 
@@ -1116,6 +1121,20 @@ html[data-theme="light"] .cl-bar,html[data-psy-theme="light"] .cl-bar{background
     return '<svg id="addictReadinessSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" width="100%" style="display:block;max-width:760px;margin:auto"><rect width="' + w + '" height="' + h + '" rx="12" fill="' + bgFill + '"/>' + rows + '</svg>';
   }
 
+  function canAdvanceQuestion(item, answersMap) {
+    if (!item || !answersMap) return false;
+    const choiceId = answersMap[item.id];
+    return Boolean(choiceId && CHOICE_BY_ID[choiceId]);
+  }
+
+  function findFirstUnansweredIndex(itemsList, answersMap) {
+    const list = Array.isArray(itemsList) ? itemsList : [];
+    for (let i = 0; i < list.length; i++) {
+      if (!canAdvanceQuestion(list[i], answersMap)) return i;
+    }
+    return -1;
+  }
+
   function evaluateClarifiers(itemId, clarifierAnswers) {
     const det = FACTOR_DETAILS[itemId];
     const saved = (clarifierAnswers && clarifierAnswers[itemId]) || {};
@@ -1372,6 +1391,8 @@ html[data-theme="light"] .cl-bar,html[data-psy-theme="light"] .cl-bar{background
       MISSING_RESOURCES: MISSING_RESOURCES,
       CHANGE_TRIGGERS: CHANGE_TRIGGERS,
       getQuitQuestion: getQuitQuestion,
+      canAdvanceQuestion: canAdvanceQuestion,
+      findFirstUnansweredIndex: findFirstUnansweredIndex,
       evaluateClarifiers: evaluateClarifiers,
       evaluateReflection: evaluateReflection,
       BARRIER_STRATEGIES: BARRIER_STRATEGIES,
@@ -1703,16 +1724,44 @@ html[data-theme="light"] .cl-bar,html[data-psy-theme="light"] .cl-bar{background
       });
     });
 
+    const hasCurrentAns = canAdvanceQuestion(item, answers);
+    const firstMissing = findFirstUnansweredIndex(activeItems, answers);
     $("prevBtn").disabled = idx === 0;
     const isLast = idx === activeItems.length - 1;
     $("nextBtn").hidden = isLast;
+    $("nextBtn").disabled = !hasCurrentAns;
+    $("nextBtn").title = hasCurrentAns ? "Перейти к следующему вопросу" : "Сначала выберите один из вариантов ответа выше";
     $("finishBtn").hidden = !isLast;
+    $("finishBtn").disabled = !hasCurrentAns || firstMissing !== -1;
+    $("finishBtn").title = (!hasCurrentAns || firstMissing !== -1) ? "Ответьте на все вопросы, чтобы завершить этап" : "Перейти дальше";
+    const guardEl = $("qGuardNote");
+    if (guardEl) {
+      guardEl.classList.remove("warn");
+      if (!hasCurrentAns) {
+        guardEl.hidden = false;
+        guardEl.textContent = "Выберите один из 9 вариантов ответа выше, чтобы перейти к следующему вопросу (для осознанного пропуска используйте вариант 9).";
+      } else if (isLast && firstMissing !== -1) {
+        guardEl.hidden = false;
+        guardEl.classList.add("warn");
+        guardEl.textContent = "Остался неотвеченный вопрос №" + (firstMissing + 1) + ". Выберите ответ, чтобы завершить тест.";
+      } else {
+        guardEl.hidden = true;
+      }
+    }
     if (isLast) {
       const activeCount = getActiveFollowupList().length;
       $("finishBtn").textContent = activeCount > 0
         ? "Перейти к уточняющим вопросам (" + activeCount + ")"
         : "Показать результат";
     }
+  }
+
+  function showQuestionGuardWarning(msg) {
+    const guardEl = $("qGuardNote");
+    if (!guardEl) return;
+    guardEl.hidden = false;
+    guardEl.classList.add("warn");
+    guardEl.textContent = msg || "Сначала выберите один из 9 вариантов ответа выше — пропустить вопрос кнопкой «Далее» нельзя.";
   }
 
   function selectChoice(choiceId) {
@@ -1723,7 +1772,14 @@ html[data-theme="light"] .cl-bar,html[data-psy-theme="light"] .cl-bar{background
       idx++;
       renderQuestion();
     } else {
-      finishFrequencyStage();
+      const missing = findFirstUnansweredIndex(activeItems, answers);
+      if (missing !== -1) {
+        idx = missing;
+        renderQuestion();
+        showQuestionGuardWarning("Остался неотвеченный вопрос №" + (missing + 1) + ". Выберите один из вариантов ответа.");
+      } else {
+        finishFrequencyStage();
+      }
     }
   }
 
@@ -2226,8 +2282,27 @@ html[data-theme="light"] .cl-bar,html[data-psy-theme="light"] .cl-bar{background
   $("startFullBtn").addEventListener("click", function () { startSession("full24", null); });
   $("startQuickBtn").addEventListener("click", function () { startSession("quick12", null); });
   $("prevBtn").addEventListener("click", function () { if (idx > 0) { idx--; renderQuestion(); } });
-  $("nextBtn").addEventListener("click", function () { if (idx < activeItems.length - 1) { idx++; renderQuestion(); } });
-  $("finishBtn").addEventListener("click", finishFrequencyStage);
+  $("nextBtn").addEventListener("click", function () {
+    const item = activeItems[idx];
+    if (!canAdvanceQuestion(item, answers)) {
+      showQuestionGuardWarning();
+      return;
+    }
+    if (idx < activeItems.length - 1) {
+      idx++;
+      renderQuestion();
+    }
+  });
+  $("finishBtn").addEventListener("click", function () {
+    const missing = findFirstUnansweredIndex(activeItems, answers);
+    if (missing !== -1) {
+      idx = missing;
+      renderQuestion();
+      showQuestionGuardWarning("Остался неотвеченный вопрос №" + (missing + 1) + ". Выберите один из вариантов ответа, чтобы завершить этап.");
+      return;
+    }
+    finishFrequencyStage();
+  });
 
   $("fuPrevBtn").addEventListener("click", function () {
     if (followupIdx > 0) {
