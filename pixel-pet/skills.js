@@ -632,6 +632,7 @@
     H().addStat('hunger', -2);
 
     if (ratio >= 0.8) H().setFace('happy', 1800);
+    if (window.Praise) Praise.afterGame(pet, s.correct, s.total);
 
     const body = document.getElementById('skBody');
     body.innerHTML = `

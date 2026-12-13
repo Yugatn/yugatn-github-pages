@@ -252,7 +252,7 @@
     const q = s.lessons[st.lesson].q[st.qi];
     const pet = H().getPet();
     const tb = ensure(pet);
-    if (i === q.ok) { tb.correct++; H().beep(880, .06); }
+    if (i === q.ok) { tb.correct++; H().beep(880, .06); if (window.Praise) Praise.fire('homework', pet, { force: true }); }
     else { tb.wrong++; H().beep(200, .1, 'sawtooth'); }
     H().save(true);
     render();
@@ -273,6 +273,7 @@
       if (window.Growth) Growth.addHabit(pet, 'reading', 8);
       H().melody([784, 988, 1175]);
       H().logSay(`Учебник: пройден урок «${s.name}: ${s.lessons[idx].t}».`);
+      if (window.Praise) Praise.fire('lesson', pet);
       if (window.Journal) Journal.add(`${s.icon} Урок: ${s.name} — ${s.lessons[idx].t}`, { icon: '📚' });
     }
     H().save(true);

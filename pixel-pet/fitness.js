@@ -127,6 +127,7 @@
     }
     H().logSay(`Зарядка: ${done} из ${EX.length} упражнений` + (timeout ? ' (по времени)' : '') + '.');
     H().toast(good ? 'Зарядка сделана 💪' : 'Немного размялись');
+    if (window.Praise && good) Praise.fire('fitness', pet);
     H().save(true);
     H().renderAll();
     if (window.School) School.maybeMorningQuestion(good);
@@ -227,6 +228,7 @@
     }
     H().logSay(`Йога: ${done} поз. Стресс снизился, здоровье укрепилось.`);
     H().toast('Йога: спокойствие и гибкость 🧘');
+    if (window.Praise) Praise.fire('yoga', pet);
     H().save(true);
     H().renderAll();
     if (!timeout && done >= 4) H().modal('🧘 Йога завершена',
@@ -355,6 +357,7 @@
       H().toast(`Школа: ${s.correct} из ${s.picks.length} · +${coins}◉`);
     }
     H().logSay(`Школа: ${s.correct} из ${s.picks.length} верно, +${coins}◉.`);
+    if (window.Praise && s.correct >= Math.ceil(s.picks.length / 2)) Praise.fire('school', pet);
     H().save(true);
     H().renderAll();
   }

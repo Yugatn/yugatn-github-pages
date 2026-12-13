@@ -173,6 +173,7 @@
       if (!opt.silent) H().toast('Дело из плана выполнено ✅');
       if (window.Growth) Growth.addHabit(H().getPet(), 'discipline', 4);
       if (window.Journal) { const jj = Journal.ensure(H().getPet()); jj.marks.planCount = (jj.marks.planCount || 0) + 1; Journal.add('Дело из плана выполнено', { icon: '✅' }); }
+      if (window.Praise) Praise.fire('plan');
       H().addXp(3);
       H().addCoins(1);
     }

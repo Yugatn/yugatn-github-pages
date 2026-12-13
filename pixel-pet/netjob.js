@@ -150,6 +150,7 @@
        <span class="muted small">Чем выше навыки — тем лучше продукт и дороже покупка.</span>`,
       [{ label: 'Отлично!', primary: true }]);
     H().logSay(`Опубликован(а) «${p.name}» (${quality}) — +${price}◉`);
+    if (window.Praise) Praise.fire('project', pet);
     H().save(true);
     H().renderAll();
   }

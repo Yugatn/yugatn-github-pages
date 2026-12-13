@@ -1115,6 +1115,7 @@ function removePoop(id, el) {
   questProgress('clean');
   if (el) el.remove();
   beep(300, .05);
+  if (window.Praise) Praise.fire('poop', pet, { force: true });
   renderAll();
 }
 

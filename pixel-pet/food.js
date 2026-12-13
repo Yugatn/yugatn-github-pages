@@ -228,6 +228,7 @@
           const r = eatDish(pet, dish);
           if (r.messages.length) H().toast(r.messages[r.messages.length - 1]);
           H().logSay(`Приготовил(а) и съел(а): ${dish.name}.`);
+          if (window.Praise) Praise.fire('cook', pet);
         } },
         { label: 'Оставить' },
       ]);

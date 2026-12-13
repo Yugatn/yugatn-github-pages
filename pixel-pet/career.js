@@ -220,6 +220,7 @@
       pet.career.rewards.push({ id: reward.id, t: Date.now() });
     }
     H().logSay(`Работа: ${s.correct} из ${s.picks.length}, +${pay}◉.`);
+    if (window.Praise && quality >= 0.5) Praise.fire('work', pet);
     H().save(true);
     H().renderAll();
   }

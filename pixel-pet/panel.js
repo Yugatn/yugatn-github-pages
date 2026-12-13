@@ -54,6 +54,7 @@
     H().beep(920, .05);
     if (window.Growth) { Growth.touchAttention(pet, 2); Growth.addHabit(pet, 'social', 2); }
     H().logSay('Владелец проверил питомца — тот почувствовал заботу.');
+    if (window.Praise) Praise.fire('care', pet);
     if (c.today === 3) H().toast('Три проверки за день — питомец чувствует внимание 🫶');
     H().save(true);
     H().renderAll();
@@ -408,6 +409,7 @@
           Object.keys(h.dirt).forEach(k => { h.dirt[k] = Math.max(0, h.dirt[k] - 45); });
           if (window.Growth) Growth.addHabit(pet, 'discipline', 10);
         }
+        if (window.House && (pet.poops || []).length) House.sweepPoops(pet);
         H().addStat('clean', 18); ok.text = 'убрался(ась)'; break;
       case 'wash': H().addStat('clean', 22); ok.text = 'помылся(ась)'; break;
       case 'school':

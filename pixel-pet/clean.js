@@ -114,8 +114,9 @@
           </div>`;
         }).join('')}
       </div>
+      ${(pet.poops || []).length ? `<div class="chore-floor">🗑 На полу мусор: <b>${pet.poops.length}</b> — уберётся вместе с комнатой</div>` : ''}
       <div class="cook-actions">
-        <button class="btn primary" id="cleanAll" ${avg >= 12 ? '' : 'disabled'}>Убрать всё разом</button>
+        <button class="btn primary" id="cleanAll" ${(avg >= 12 || (pet.poops || []).length) ? '' : 'disabled'}>Убрать всё разом</button>
       </div>
       <div class="muted small">Дисциплина растёт от регулярности: одна уборка — шаг, серия дней — привычка.</div>`;
 
@@ -138,16 +139,75 @@
     }
   }
 
+  // общая анимация уборки: швабра, пыль и исчезающий мусор
+  function sweepFx(strong) {
+    const host = document.getElementById('cleanFx');
+    if (!host) return;
+    host.innerHTML = '';
+    host.classList.remove('on');
+    void host.offsetWidth;
+    host.classList.add('on');
+    const n = strong ? 16 : 9;
+    for (let i = 0; i < n; i++) {
+      const p = document.createElement('span');
+      p.className = 'cf-puff';
+      p.style.left = (8 + Math.random() * 78) + '%';
+      p.style.bottom = (6 + Math.random() * 26) + '%';
+      p.style.animationDelay = (i * 55) + 'ms';
+      p.textContent = ['✨', '💨', '🫧'][i % 3];
+      host.appendChild(p);
+    }
+    // швабра проезжает по комнате
+    const mop = document.createElement('span');
+    mop.className = 'cf-mop';
+    mop.textContent = '🧹';
+    host.appendChild(mop);
+    setTimeout(() => host.classList.remove('on'), 1500);
+  }
+
+  // убираем мусор с пола: рисуем «призраков» в слое анимации,
+  // чтобы перерисовка пола не съедала анимацию
+  function sweepPoops(pet) {
+    const n = (pet.poops || []).length;
+    if (!n) return 0;
+    const host = document.getElementById('cleanFx');
+    const nodes = Array.from(document.querySelectorAll('#poops .poop'));
+    if (host && nodes.length) {
+      host.classList.add('on');
+      const box = document.getElementById('poops').getBoundingClientRect();
+      nodes.forEach((node, i) => {
+        const r = node.getBoundingClientRect();
+        const ghost = document.createElement('span');
+        ghost.className = 'cf-poop';
+        ghost.style.left = ((r.left - box.left) / box.width * 100) + '%';
+        ghost.style.bottom = ((box.bottom - r.bottom) / box.height * 100 + 4) + '%';
+        ghost.style.animationDelay = (i * 90) + 'ms';
+        host.appendChild(ghost);
+      });
+    }
+    pet.poops = [];
+    setTimeout(() => {
+      const box = document.getElementById('poops');
+      if (box) { box.innerHTML = ''; box.dataset.ids = ''; }
+    }, 60);
+    pet.stats.clean = Math.min(100, pet.stats.clean + Math.min(18, n * 4));
+    if (window.Journal) Journal.add(`Собрал(а) мусор с пола: ${n} шт.`, { icon: '🧹' });
+    return n;
+  }
+
   function doChore(id) {
     const pet = H().getPet();
     const h = ensureHouse(pet);
     const c = CHORES.find(x => x.id === id);
     if (!c) return;
-    if (h.dirt[id] < 18) { H().toast('Здесь уже чисто ✨'); return; }
+    const poopsHere = (pet.poops || []).length;
+    if (h.dirt[id] < 18 && !poopsHere) { H().toast('Здесь уже чисто ✨'); return; }
     if (pet.stats.energy < c.energy) { H().toast('Нет сил — сначала отдохни 💤'); return; }
 
     h.dirt[id] = Math.max(0, h.dirt[id] - 80);
     h.total++;
+    sweepFx(false);
+    const swept = sweepPoops(pet);
     const today = dayKey();
     if (h.streakDay !== today) { h.streak = h.streak + 1; h.streakDay = today; }
     pet.stats.clean = Math.min(100, pet.stats.clean + 12);
@@ -161,6 +221,8 @@
     H().save(true);
     render();
     H().renderAll();
+    if (swept) H().logSay(`Мусор на полу собран: ${swept} шт. Пол снова чистый.`);
+    praise('clean', pet);
   }
 
   function doAll() {
@@ -176,6 +238,8 @@
       h.total++;
       coins += Math.round(c.coins * 0.6);
     });
+    sweepFx(true);
+    const sweptAll = sweepPoops(pet);
     const today = dayKey();
     if (h.streakDay !== today) { h.streak = h.streak + 1; h.streakDay = today; }
     pet.stats.clean = Math.min(100, pet.stats.clean + 30);
@@ -186,6 +250,8 @@
     H().save(true);
     render();
     H().renderAll();
+    if (sweptAll) H().logSay(`Мусор собран весь: ${sweptAll} шт.`);
+    praise('bigclean', pet);
   }
 
   /* ---------- БЛОК НА ГЛАВНОЙ ---------- */
@@ -197,6 +263,10 @@
     const w = dirtWord(v);
     host.innerHTML = `${w.icon} <b class="${w.cls}">${w.name}</b>`;
     host.classList.toggle('need', v >= DIRT_THRESHOLD);
+  }
+
+  function praise(kind, pet) {
+    if (window.Praise) Praise.fire(kind, pet);
   }
 
   window.House = {
@@ -211,6 +281,8 @@
     doAll,
     render,
     renderBadge,
+    sweepPoops,
+    sweepFx,
     dirtyCount: (pet) => {
       const h = ensureHouse(pet);
       return CHORES.filter(c => h.dirt[c.id] >= DIRT_THRESHOLD).length;
