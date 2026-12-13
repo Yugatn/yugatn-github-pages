@@ -9,7 +9,7 @@
   /* ================= НАВЫКИ ================= */
   const SKILLS = [
     { id: 'logic',      name: 'Логика',        icon: '🧠', color: '#6bc7ff' },
-    { id: 'memory',     name: 'Память',        icon: '💡', color: '#ffd166' },
+    { id: 'memory', minPeriod: 'school',     name: 'Память',        icon: '💡', color: '#ffd166' },
     { id: 'comm',       name: 'Общение',       icon: '🗣', color: '#7ce38b' },
     { id: 'empathy',    name: 'Эмпатия',       icon: '🤝', color: '#ff9ecd' },
     { id: 'creativity', name: 'Креативность',  icon: '🎨', color: '#c9a0ff' },
@@ -182,15 +182,86 @@
   };
 
   /* ================= ДВИЖОК ИГР ================= */
+  // minPeriod — с какого периода жизни игра доступна
   const GAMES = [
-    { id: 'riddle',  name: 'Загадки',        icon: '🧩', desc: 'Классические загадки на сообразительность', skills: ['logic', 'creativity'], rounds: 5, cost: 4, coins: 8 },
-    { id: 'odd',     name: 'Что лишнее',     icon: '🔍', desc: 'Найдите предмет, который не подходит', skills: ['logic', 'memory'], rounds: 5, cost: 3, coins: 7 },
-    { id: 'seq',     name: 'Последовательности', icon: '🔢', desc: 'Продолжите ряд чисел и букв', skills: ['logic', 'focus'], rounds: 5, cost: 4, coins: 9 },
-    { id: 'word',    name: 'Собери слово',   icon: '🔤', desc: 'Из перемешанных букв выберите верное слово', skills: ['creativity', 'memory'], rounds: 4, cost: 3, coins: 7 },
+    { id: 'riddle', minPeriod: 'infancy',  name: 'Загадки',        icon: '🧩', desc: 'Классические загадки на сообразительность', skills: ['logic', 'creativity'], rounds: 5, cost: 4, coins: 8 },
+    { id: 'odd', minPeriod: 'early',     name: 'Что лишнее',     icon: '🔍', desc: 'Найдите предмет, который не подходит', skills: ['logic', 'memory'], rounds: 5, cost: 3, coins: 7 },
+    { id: 'seq', minPeriod: 'school',     name: 'Последовательности', icon: '🔢', desc: 'Продолжите ряд чисел и букв', skills: ['logic', 'focus'], rounds: 5, cost: 4, coins: 9 },
+    { id: 'word', minPeriod: 'early',    name: 'Собери слово',   icon: '🔤', desc: 'Из перемешанных букв выберите верное слово', skills: ['creativity', 'memory'], rounds: 4, cost: 3, coins: 7 },
     { id: 'memory',  name: 'Повтори узор',   icon: '🎛', desc: 'Запомните и повторите мигающую последовательность', skills: ['memory', 'focus'], rounds: 4, cost: 5, coins: 10 },
-    { id: 'emotion', name: 'Угадай эмоцию',  icon: '😊', desc: 'Что чувствует человек в этой ситуации', skills: ['empathy', 'comm'], rounds: 5, cost: 3, coins: 8 },
-    { id: 'dialog',  name: 'Разговор',       icon: '💬', desc: 'Выберите лучший ответ другу', skills: ['comm', 'empathy', 'focus'], rounds: 4, cost: 3, coins: 10 },
+    { id: 'emotion', minPeriod: 'early', name: 'Угадай эмоцию',  icon: '😊', desc: 'Что чувствует человек в этой ситуации', skills: ['empathy', 'comm'], rounds: 5, cost: 3, coins: 8 },
+    { id: 'dialog', minPeriod: 'school',  name: 'Разговор',       icon: '💬', desc: 'Выберите лучший ответ другу', skills: ['comm', 'empathy', 'focus'], rounds: 4, cost: 3, coins: 10 },
+    { id: 'chess', minPeriod: 'school',   name: 'Шахматы',        icon: '♟', desc: 'Найдите лучший ход в позиции', skills: ['logic', 'focus'], rounds: 5, cost: 5, coins: 14 },
+    { id: 'checkers', minPeriod: 'school',name: 'Шашки',          icon: '⚫', desc: 'Тактика шашечной партии', skills: ['logic', 'memory'], rounds: 5, cost: 4, coins: 12 },
+    { id: 'sudoku', minPeriod: 'school',  name: 'Судоку',         icon: '🔢', desc: 'Какое число встанет в клетку', skills: ['logic', 'focus'], rounds: 4, cost: 5, coins: 13 },
+    { id: 'strategy', minPeriod: 'teen',name: 'Стратегия',      icon: '🏛', desc: 'Планирование и приоритеты', skills: ['logic', 'focus', 'creativity'], rounds: 4, cost: 4, coins: 12 },
+    { id: 'work', minPeriod: 'youth',    name: 'Рабочий день',   icon: '💼', desc: 'Вопросы по профессии', skills: ['logic', 'comm', 'focus'], rounds: 5, cost: 5, coins: 16 },
   ];
+
+  /* ---------- БАНКИ ЗАДАНИЙ ДЛЯ НОВЫХ ИГР ---------- */
+  const CHESS = [
+    { q: 'В позиции 1.e4 e5 — какой ход развивает фигуру?', a: ['2.Nf3', '2.h4', '2.a4'], ok: 0, why: 'конь развивается к центру' },
+    { q: 'Сколько клеток у шахматной доски?', a: ['32', '64', '100'], ok: 1, why: '8×8 = 64' },
+    { q: 'Какая фигура может перепрыгивать через другие?', a: ['Слон', 'Конь', 'Ладья'], ok: 1, why: 'ход коня буквой Г' },
+    { q: 'Что такое рокировка?', a: ['Ход короля и ладьи', 'Ход пешки', 'Обмен ферзями'], ok: 0, why: 'король уходит под укрытие' },
+    { q: 'Какой ход берёт центр?', a: ['e4', 'h3', 'a3'], ok: 0, why: 'контроль центра' },
+    { q: 'Что означает «вилка» коня?', a: ['Конь берёт две фигуры', 'Пешка вперёд', 'Мат'], ok: 0, why: 'двойное нападение' },
+  ];
+
+  const CHECKERS = [
+    { q: 'Сколько шашек у каждого игрока?', a: ['8', '12', '16'], ok: 1, why: '12 на 64 клетках' },
+    { q: 'В каком направлении бьёт простая шашка?', a: ['Только вперёд', 'В любую сторону', 'Только назад'], ok: 0, why: 'дамка бьёт во все стороны' },
+    { q: 'Что нужно для превращения в дамку?', a: ['Дойти до последней линии', 'Взять 3 шашки', 'Занять центр'], ok: 0, why: 'шашка становится дамкой' },
+    { q: 'Можно ли бить назад простой шашкой?', a: ['Нет', 'Да', 'Только дамкой нет'], ok: 0, why: 'только вперёд' },
+    { q: 'Главная цель в шашках?', a: ['Съесть все шашки или запереть', 'Занять центр', 'Стоять на месте'], ok: 0, why: 'победа также при блокаде' },
+  ];
+
+  const SUDOKU = [
+    { q: 'В строке 1 2 3 . 5 6 7 8 9 — какое число пропущено?', a: ['4', '2', '9'], ok: 0, why: 'цифры 1–9 без повторов' },
+    { q: 'Сколько клеток в судоку 9×9?', a: ['64', '81', '72'], ok: 1, why: '9×9 = 81' },
+    { q: 'Сколько чисел в каждом блоке 3×3?', a: ['9', '6', '12'], ok: 0, why: 'по одному разу от 1 до 9' },
+    { q: 'В столбце 1,2,3,4,5,6,7,8,. — что в последней клетке?', a: ['9', '1', '8'], ok: 0, why: 'сумма 1–9 = 45' },
+    { q: 'Можно ли повторять число в строке?', a: ['Нет', 'Да', 'Только в центре'], ok: 0, why: 'каждое число ровно один раз' },
+  ];
+
+  const STRATEGY = [
+    { q: 'Три дела: срочное, важное, приятное. С чего начать?', a: ['Важное', 'Приятное', 'Срочное всегда'], ok: 0, why: 'важное — редко срочно, но даёт результат' },
+    { q: 'Что делать, если дел больше, чем времени?', a: ['Расставить приоритеты', 'Делать всё сразу', 'Отложить всё'], ok: 0, why: 'приоритеты экономят силы' },
+    { q: 'Почему отдых — часть плана?', a: ['Силы восстанавливаются', 'Так принято', 'Не нужен'], ok: 0, why: 'без отдыха страдает качество' },
+    { q: 'Лучший способ не забыть дело?', a: ['Записать', 'Держать в голове', 'Надеяться'], ok: 0, why: 'внешняя память надёжнее' },
+    { q: 'Что значит «разбить задачу на шаги»?', a: ['Дробить на маленькие части', 'Бросить', 'Ускорить'], ok: 0, why: 'маленькие шаги легче начать' },
+  ];
+
+  // вопросы по профессиям
+  const WORK = {
+    tech: [
+      { q: 'Что делает компилятор?', a: ['Переводит код в машинный', 'Пишет код', 'Ищет баги'], ok: 0 },
+      { q: 'Что такое баг?', a: ['Ошибка в программе', 'Тип данных', 'Фича'], ok: 0 },
+      { q: 'Что делает тест?', a: ['Проверяет поведение кода', 'Ускоряет код', 'Удаляет код'], ok: 0 },
+      { q: 'Зачем нужен git?', a: ['Хранить историю изменений', 'Рисовать', 'Играть'], ok: 0 },
+      { q: 'Что такое API?', a: ['Способ общения программ', 'Тип базы', 'Язык'], ok: 0 },
+    ],
+    social: [
+      { q: 'Что важнее в разговоре с клиентом?', a: ['Услышать проблему', 'Сразу спорить', 'Молчать'], ok: 0 },
+      { q: 'Как вести переговоры?', a: ['Искать общее решение', 'Идти на конфликт', 'Уходить'], ok: 0 },
+      { q: 'Что такое активное слушание?', a: ['Уточнять и переспрашивать', 'Кивать и отвлекаться', 'Писать'], ok: 0 },
+      { q: 'Зачем надо задавать вопросы?', a: ['Понять другого', 'Ускорить', 'Замолчать'], ok: 0 },
+      { q: 'Что делать при жалобе?', a: ['Спокойно разобрать', 'Игнорировать', 'Спорить'], ok: 0 },
+    ],
+    maker: [
+      { q: 'С чего начинается проект?', a: ['Идея и эскиз', 'Сразу финал', 'Публикация'], ok: 0 },
+      { q: 'Зачем нужна палитра?', a: ['Единый стиль', 'Скорость', 'Размер'], ok: 0 },
+      { q: 'Что такое прототип?', a: ['Первая версия для проверки', 'Готовый продукт', 'Отчёт'], ok: 0 },
+      { q: 'Как улучшить рисунок?', a: ['Смотреть и править', 'Не менять', 'Копировать'], ok: 0 },
+      { q: 'Что важнее: идея или подача?', a: ['Обе работают вместе', 'Только идея', 'Только подача'], ok: 0 },
+    ],
+    health: [
+      { q: 'Сколько воды полезно пить в день?', a: ['1–2 литра', '200 мл', '5 литров'], ok: 0 },
+      { q: 'Что снижает стресс?', a: ['Дыхание и прогулка', 'Кофеин', 'Крик'], ok: 0 },
+      { q: 'Зачем нужен режим сна?', a: ['Для восстановления', 'Для красоты', 'Не нужен'], ok: 0 },
+      { q: 'Что разрушают сигареты?', a: ['ДНК и лёгкие', 'Только голос', 'Ничего'], ok: 0 },
+    ],
+  };
 
   let session = null;
   let memoryTimers = [];
@@ -247,10 +318,50 @@
     if (!game || !pet) return;
     if (pet.sleeping) { H().toast('Питомец спит 💤'); return; }
     if (pet.stats.energy < game.cost + 5) { H().toast('Мало энергии — пусть питомец отдохнёт 🌙'); return; }
+    if (window.Growth && !Growth.gameAllowed(game.id, pet)) {
+      const per = Growth.periodOf(pet);
+      H().toast(`«${game.name}» откроется позже (сейчас ${per.icon} ${per.name})`);
+      return;
+    }
 
     session = { game, round: 0, total: game.rounds, correct: 0, skills: {}, wrong: 0, memorySeq: [], memoryStep: 0, memoryInput: 0 };
     openOverlay(game.icon + ' ' + game.name);
     nextRound();
+  }
+
+  // простой раунд: вопрос + варианты + пояснение
+  function roundSimple(bank, icon) {
+    const t = bank[(session.round - 1) % bank.length];
+    session.current = t;
+    const body = document.getElementById('skBody');
+    body.innerHTML = `
+      <div class="sk-q">${icon} ${t.q}</div>
+      <div class="sk-opts">${t.a.map((a, i) => `<button class="sk-opt" data-i="${i}">${a}</button>`).join('')}</div>
+      <div class="sk-why" id="skWhy"></div>`;
+    body.querySelectorAll('.sk-opt').forEach(b => {
+      b.onclick = () => {
+        const i = Number(b.dataset.i);
+        const ok = i === t.ok;
+        if (ok) session.correct++;
+        body.querySelectorAll('.sk-opt').forEach(x => {
+          x.disabled = true;
+          if (Number(x.dataset.i) === t.ok) x.classList.add('right');
+          else if (x === b) x.classList.add('wrong');
+        });
+        const why = document.getElementById('skWhy');
+        if (why) why.textContent = t.why || '';
+        H().beep(ok ? 880 : 220, ok ? .06 : .12, ok ? 'square' : 'sawtooth');
+        setTimeout(() => nextRound(), 900);
+      };
+    });
+  }
+
+  // раунд по профессии
+  function roundWork() {
+    const pet = H().getPet();
+    const path = (pet.strategy && pet.strategy.path) || 'tech';
+    const bank = WORK[path] || WORK.tech;
+    roundSimple(bank, '💼');
   }
 
   function nextRound() {
@@ -260,6 +371,11 @@
     updateProgress();
 
     const { game } = session;
+    if (game.id === 'chess') return roundSimple(CHESS, '♟');
+    if (game.id === 'checkers') return roundSimple(CHECKERS, '⚫');
+    if (game.id === 'sudoku') return roundSimple(SUDOKU, '🔢');
+    if (game.id === 'strategy') return roundSimple(STRATEGY, '🏛');
+    if (game.id === 'work') return roundWork();
     if (game.id === 'riddle') roundRiddle();
     else if (game.id === 'odd') roundOdd();
     else if (game.id === 'seq') roundSeq();
@@ -830,6 +946,16 @@
 
     const games = GAMES.map(g => {
       const tired = pet.stats.energy < g.cost + 5;
+      const ageLock = window.Growth && !Growth.gameAllowed(g.id, pet);
+      if (ageLock) {
+        const per = window.Growth ? Growth.gameUnlockPeriod(g.id) : null;
+        return `<button class="game-card off" data-locked="1">
+          <span class="game-ic">🔒</span>
+          <span class="game-name">${g.name}</span>
+          <span class="game-desc">Откроется в периоде «${per ? per.name : 'позже'}»</span>
+          <span class="game-rewards">${per ? per.icon : '🔒'}</span>
+        </button>`;
+      }
       return `<button class="game-card${tired ? ' off' : ''}" data-game="${g.id}">
         <span class="game-ic">${g.icon}</span>
         <span class="game-name">${g.name}</span>
@@ -851,6 +977,9 @@
 
     host.querySelectorAll('[data-game]').forEach(b => {
       b.onclick = () => startGame(b.dataset.game);
+    });
+    host.querySelectorAll('[data-locked]').forEach(b => {
+      b.onclick = () => { H().toast('Игры открываются с возрастом 🎓'); };
     });
   }
 
@@ -1015,6 +1144,7 @@
     skillLevel,
     renderSkillsPanel,
     startGame,
+    openGame: (id) => startGame(id),
     close: closeOverlay,
   };
 

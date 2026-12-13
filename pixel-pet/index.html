@@ -14,7 +14,11 @@
 <link rel="stylesheet" href="strategy.css">
 <link rel="stylesheet" href="sleep.css">
 <link rel="stylesheet" href="meditation.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b091c">
+<link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="life.css">
+<link rel="stylesheet" href="growth.css">
 </head>
 <body>
 <div id="app">
@@ -150,6 +154,42 @@
         </div>
       </div>
 
+
+      <!-- ЗАРЯДКА / ЙОГА -->
+      <div class="overlay fit" id="fitOverlay">
+        <div class="fit-box">
+          <div class="fit-head">
+            <span class="fit-title">💪 Зарядка</span>
+            <span class="fit-timer" id="fitTime">90с</span>
+            <button class="fit-close" data-fit="overlay">✕</button>
+          </div>
+          <div class="fit-stage" id="fitStage"></div>
+          <div class="fit-controls" id="fitControls"></div>
+        </div>
+      </div>
+
+      <!-- ШКОЛА -->
+      <div class="overlay school" id="schoolOverlay">
+        <div class="school-box">
+          <div class="school-head">🎒 Школа <button class="fit-close" id="schoolClose">✕</button></div>
+          <div class="school-body" id="schoolBody"></div>
+        </div>
+      </div>
+
+      <!-- ИНТЕРНЕТ -->
+      <div class="overlay net" id="netOverlay">
+        <div class="net-box">
+          <div class="net-body" id="netBody"></div>
+        </div>
+      </div>
+
+      <!-- ПРОФЕССИЯ / РАБОТА / МАГАЗИН / СЕМЬЯ -->
+      <div class="overlay career" id="careerOverlay">
+        <div class="career-box">
+          <div class="career-body" id="careerBody"></div>
+        </div>
+      </div>
+
       <!-- ТЕТРИС -->
       <div class="overlay game" id="gameOverlay">
         <div class="game-box">
@@ -192,6 +232,7 @@
       <button class="tab" data-tab="skills">Навыки</button>
       <button class="tab" data-tab="friend">Друг</button>
       <button class="tab" data-tab="strategy">Путь</button>
+      <button class="tab" data-tab="profile">Профиль</button>
       <button class="tab" data-tab="style">Вид</button>
       <button class="tab" data-tab="day">День</button>
     </nav>
@@ -221,6 +262,12 @@
           <button class="btn" data-act="study">🧩 Загадки</button>
           <button class="btn" data-act="meet">👋 Друг</button>
           <button class="btn" data-act="meditate">🧘 Медитация</button>
+          <button class="btn" data-act="fitness">💪 Зарядка</button>
+          <button class="btn" data-act="yoga">🧘‍♂️ Йога</button>
+          <button class="btn" data-act="school">🎒 Школа</button>
+          <button class="btn" data-act="internet">🌐 Интернет</button>
+          <button class="btn" data-act="work">💼 Работа</button>
+          <button class="btn" data-act="family">💍 Семья</button>
         </div>
         <div class="card">
           <div class="h">Событие дня</div>
@@ -249,6 +296,11 @@
       <!-- НАВЫКИ -->
       <section class="panel" id="panel-skills">
         <div id="skillsWrap"></div>
+      </section>
+
+      <!-- ПРОФИЛЬ -->
+      <section class="panel" id="panel-profile">
+        <div id="profileWrap"></div>
       </section>
 
       <!-- ПУТЬ -->
@@ -280,6 +332,8 @@
       <!-- ДЕНЬ -->
       <section class="panel" id="panel-day">
         <div class="card">
+          <div class="h">Работа и быт</div>
+          <div class="work-grid" id="workGrid"></div>
           <div class="h">Уют комнаты</div>
           <div class="decor-grid" id="decorGrid"></div>
           <div class="muted small">Мелочи, которые делают комнату домом. Включаются и выключаются бесплатно.</div>
@@ -294,6 +348,7 @@
           <label class="toggle"><input type="checkbox" id="notifyToggle"> <span>Напоминания (если Telegram разрешит)</span></label>
           <label class="toggle"><input type="checkbox" id="soundToggle" checked> <span>Пиксельные звуки</span></label>
           <button class="btn" id="rebirthBtn">🔄 Перерождение</button>
+          <button class="btn" id="installBtn" style="display:none">📲 Установить приложение</button>
           <button class="btn danger" id="resetBtn">Сбросить питомца</button>
           <div class="muted small">Питомец живёт, даже когда приложение закрыто — время считается по реальным часам.</div>
         </div>
@@ -320,7 +375,22 @@
 <script src="sleep.js"></script>
 <script src="meditation.js"></script>
 <script src="life.js"></script>
+<script src="growth.js"></script>
+<script src="fitness.js"></script>
+<script src="career.js"></script>
 <script src="game.js"></script>
 <script src="app.js"></script>
+<script>
+  // установка как приложение (Chrome / Telegram)
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    window.__installPrompt = e;
+    const b = document.getElementById('installBtn');
+    if (b) b.style.display = 'inline-block';
+  });
+</script>
 </body>
 </html>

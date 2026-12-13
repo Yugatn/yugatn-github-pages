@@ -73,11 +73,17 @@ const CLOTHES = [
   { id: 'glasses', slot: 'glasses', name: 'Очки',       price: 20,  stage: 1, main: '#2b2b3d' },
   { id: 'shades',  slot: 'glasses', name: 'Тёмные',     price: 40,  stage: 2, main: '#141420' },
   { id: 'monocle', slot: 'glasses', name: 'Монокль',    price: 60,  stage: 3, main: '#ffd166' },
+  { id: 'round',   slot: 'glasses', name: 'Круглые',    price: 28,  stage: 3, main: '#d8c39a' },
   /* аксессуары */
   { id: 'scarf',   slot: 'acc',   name: 'Шарф',         price: 20,  stage: 0, main: '#ffb347' },
   { id: 'bow',     slot: 'acc',   name: 'Бабочка',      price: 30,  stage: 1, main: '#ffd166' },
   { id: 'backpack',slot: 'acc',   name: 'Рюкзак',       price: 45,  stage: 2, main: '#8a5a34' },
   { id: 'wings',   slot: 'acc',   name: 'Крылья',       price: 85,  stage: 3, main: '#bfe9ff' },
+  { id: 'beard',   slot: 'acc',   name: 'Борода',       price: 30,  stage: 3, main: '#e8e8f0' },
+  { id: 'mustache',slot: 'acc',   name: 'Усы',          price: 18,  stage: 2, main: '#c9a227' },
+  { id: 'mat',     slot: 'acc',   name: 'Коврик для йоги', price: 25, stage: 1, main: '#7ce38b' },
+  { id: 'track',   slot: 'shirt', name: 'Спортивка',    price: 22,  stage: 1, main: '#6b8cff' },
+  { id: 'sportshorts', slot: 'pants', name: 'Спорт-шорты', price: 16, stage: 0, main: '#2f4b8f' },
 ];
 
 /* ---------------- ЕДА ---------------- */
@@ -374,6 +380,15 @@ function clothRects(pet) {
     if (gl.id === 'monocle') {
       R.push(P(13, 6, 3, 1, gl.main), P(12, 7, 1, 2, gl.main), P(16, 7, 1, 2, gl.main), P(13, 9, 3, 1, gl.main));
       R.push(P(16, 10, 1, 2, gl.main));
+    } else if (gl.id === 'round') {
+      // круглые солнечные: два круга + перемычка + дужки
+      R.push(P(7, 6, 1, 1), P(6, 7, 1, 1), P(7, 8, 3, 1));
+      R.push(P(7, 6, 3, 1, '#d8c39a'), P(6, 7, 1, 2, '#d8c39a'), P(7, 9, 3, 1, '#d8c39a'), P(9, 7, 1, 2, '#d8c39a'));
+      R.push(P(13, 6, 3, 1, '#d8c39a'), P(12, 7, 1, 2, '#d8c39a'), P(13, 9, 3, 1, '#d8c39a'), P(15, 7, 1, 2, '#d8c39a'));
+      R.push(P(10, 7, 2, 1, '#d8c39a'));
+      R.push(P(7, 7, 3, 2, '#2b2b3d'), P(13, 7, 3, 2, '#2b2b3d'));
+      R.push(P(8, 7, 1, 1, '#ffffff88'), P(14, 7, 1, 1, '#ffffff88'));
+      R.push(P(16, 7, 2, 1, '#d8c39a'));
     } else if (gl.id === 'shades') {
       R.push(P(7, 7, 4, 2, '#0b0b14'), P(13, 7, 4, 2, '#0b0b14'), P(11, 7, 2, 1, '#0b0b14'));
       R.push(P(8, 7, 1, 1, '#ffffff66'), P(14, 7, 1, 1, '#ffffff66'));
@@ -384,6 +399,20 @@ function clothRects(pet) {
     }
   }
 
+  if (o.acc === 'beard') {
+    // борода: подбородок 10..12
+    R.push(P(8, 10, 8, 3, '#e8e8f0'));
+    R.push(P(8, 12, 8, 1, '#c8c8d8'));
+    R.push(P(9, 13, 6, 1, '#dcdce8'));
+    R.push(P(9, 11, 1, 2, '#c8c8d8'), P(14, 11, 1, 2, '#c8c8d8'));
+  }
+  if (o.acc === 'mustache') {
+    R.push(P(9, 11, 6, 1, '#c9a227'), P(11, 12, 2, 1, '#c9a227'));
+  }
+  if (o.acc === 'mat') {
+    // коврик в руках-рулоне
+    R.push(P(17, 12, 2, 5, '#7ce38b'), P(17, 12, 2, 1, '#b6ffce'), P(17, 16, 2, 1, '#4aa85f'));
+  }
   if (o.acc === 'scarf') {
     R.push(P(6, 11, 12, 2, '#ffb347'));
     R.push(P(6, 11, 12, 1, '#ffc76b'));
@@ -637,6 +666,8 @@ window.TamaHooks = {
   stageName: (i) => (STAGES[i] || STAGES[0]).name,
   beep: (f, d, t) => beep(f, d, t || 'square', 0.04),
   bubble: (t, ms) => bubble(t, ms),
+  ageHours: () => ageHours(),
+  funcToast: () => toast('ok'),
   setFace,
   dust: (ms) => dustPuff(ms),
   floatFxAt: (selector, symbol) => floatFxAt(selector, symbol),
@@ -754,6 +785,8 @@ function evolution(idx) {
 }
 
 function feedFood(food) {
+  if (window.Growth) Growth.touchAttention(pet, 2);
+  pet.lastAttention = Date.now();
   exitOutdoor();
   if (window.Rooms && Rooms.current !== 'kitchen') goRoom('kitchen');
   if (pet.coins < food.price) { toast('Мало монет — погуляй с питомцем 🌳'); beep(180, .12, 'sawtooth'); return; }
@@ -779,6 +812,8 @@ function feedFood(food) {
 }
 
 function actPlay() {
+  if (window.Growth) Growth.touchAttention(pet, 2);
+  pet.lastAttention = Date.now();
   exitOutdoor();
   if (window.Rooms && Rooms.current !== 'living') goRoom('living');
   if (pet.sleeping) { toast('Питомец спит 💤'); return; }
@@ -1007,6 +1042,8 @@ function endBath(ov) {
 }
 
 function actPet() {
+  if (window.Growth) Growth.touchAttention(pet, 2);
+  pet.lastAttention = Date.now();
   addStat('mood', 8); addXp(3);
   questProgress('pet');
   setFace('happy', 1400);
@@ -1169,6 +1206,13 @@ function tick() {
   if (!pet.sleeping && pet.poopTimer > 5400) { pet.poopTimer = 0; spawnPoop(false); }
   if (pet.poops.length) addStat('clean', -0.02 * perMin * pet.poops.length);
 
+  // здоровье, привычки, склад характера
+  if (window.Growth) {
+    Growth.tickHealth(pet, dt);
+    Growth.tickLoneliness(pet, dt);
+    autoHabitActions(dt);
+  }
+
   // самостоятельное поведение и подсказки предметов
   if (window.Life) Life.tick();
 
@@ -1220,6 +1264,8 @@ function bornWith(data) {
   melody([523, 659, 784, 1046]);
   ensureQuest();
   if (window.Strategy) Strategy.ensureStrategy(pet);
+  if (window.Growth) { Growth.ensureHealth(pet); Growth.ensureTemperament(pet); Growth.teachHarm(); }
+  if (window.Career) { Career.ensureCareer(pet); Career.ensureFood(pet); }
   renderAll();
   save(true);
   if (window.Rooms && Rooms.current !== 'room') goRoom('room');
@@ -1276,6 +1322,8 @@ function reincarnate(data) {
   setFace('happy', 3000);
   ensureQuest();
   if (window.Strategy) Strategy.ensureStrategy(pet);
+  if (window.Growth) { Growth.ensureHealth(pet); Growth.ensureTemperament(pet); Growth.teachHarm(); }
+  if (window.Career) { Career.ensureCareer(pet); Career.ensureFood(pet); }
   renderAll();
   save(true);
   if (window.Rooms && Rooms.current !== 'room') goRoom('room');
@@ -1394,6 +1442,38 @@ function openBirth() {
 
 
 /* =========================================================
+   ПРИВЫЧКИ: питомец сам занимается тем, к чему привык
+   ========================================================= */
+let nextHabitAt = 0;
+function autoHabitActions(dt) {
+  const now = Date.now();
+  if (now < nextHabitAt) return;
+  nextHabitAt = now + 45000 + Math.random() * 40000;
+  if (pet.sleeping || ui.bathing || ui.playing) return;
+  if (document.body.classList.contains('sleep-lock')) return;
+  const h = pet.habits || {};
+  const habitAct = [
+    { id: 'fitness', min: 80, face: 'happy', bubble: 'сам делает зарядку 💪', mood: 3, energy: -3, hp: 2 },
+    { id: 'yoga',    min: 80, face: 'happy', bubble: 'дышит в позе дерева 🧘', mood: 4, energy: 1, stress: -4 },
+    { id: 'reading', min: 80, face: 'idle',  bubble: 'читает книжку 📚', mood: 2, energy: -1, xp: 3 },
+  ];
+  const ready = habitAct.filter(a => (h[a.id] || 0) >= a.min);
+  if (!ready.length) return;
+  const a = ready[Math.floor(Math.random() * ready.length)];
+  setFace(a.face, 2200);
+  bubble(a.bubble);
+  floatFxAt('#petMover', a.id === 'fitness' ? '💪' : a.id === 'yoga' ? '🧘' : '📚');
+  if (a.mood) addStat('mood', a.mood);
+  if (a.energy) addStat('energy', a.energy);
+  if (a.xp) addXp(a.xp);
+  if (window.Growth) Growth.healthy(pet, a.hp || 0, a.stress || 0);
+  if (a.id === 'reading' && window.Skills) Skills.addSkill(pet, 'memory', 1);
+  if (a.id === 'fitness' && window.Skills) Skills.addSkill(pet, 'focus', 1);
+  if (a.id === 'yoga' && window.Skills) Skills.addSkill(pet, 'focus', 1);
+  logSay('Привычка: ' + a.bubble.replace(/[^Ѐ-ӿa-z ]/gi, '').trim() + '.');
+}
+
+/* =========================================================
    УЮТ: кастомизация комнаты
    ========================================================= */
 const DECOR_ITEMS = [
@@ -1416,6 +1496,31 @@ function applyDecor() {
   if (!stage) return;
   const d = ensureDecor();
   DECOR_ITEMS.forEach(it => stage.classList.toggle('decor-' + it.id, !!d[it.id]));
+}
+
+function renderWorkGrid() {
+  const host = document.getElementById('workGrid');
+  if (!host) return;
+  const petState = pet;
+  if (window.Career) Career.ensureCareer(petState);
+  if (window.Career) Career.ensureFood(petState);
+  if (window.Career) Career.ensureCareer(petState);
+  if (window.Growth) Growth.ensureHealth(petState);
+  const job = petState.career && petState.career.job ? Career.jobById(petState.career.job) : null;
+  const stock = petState.food ? petState.food.stock : 0;
+  const lvl = window.Career ? Career.levels[petState.career.level || 0] : '';
+  host.innerHTML = `
+    <button class="btn" id="wgJob">${job ? job.icon + ' ' + job.name + ' · ' + lvl : '💼 Выбрать профессию'}</button>
+    <button class="btn primary" id="wgWork">💼 Смена на работе</button>
+    <button class="btn" id="wgShop">🛒 Магазин · еды ${stock}</button>
+    <button class="btn" id="wgDelivery">📦 Доставка (18◉)</button>
+    <button class="btn" id="wgLessons">📚 Уроки здоровья</button>`;
+  const on = (id, fn) => { const b = document.getElementById(id); if (b) b.onclick = fn; };
+  on('wgJob', () => Career.openCareerChoice());
+  on('wgWork', () => Career.startWork());
+  on('wgShop', () => Career.openShop());
+  on('wgDelivery', () => Career.orderDelivery());
+  on('wgLessons', () => Lessons.open());
 }
 
 function renderDecor() {
@@ -2173,7 +2278,11 @@ function renderAll() {
   applyDecor();
   renderDecor();
   renderDay();
+  if (window.Growth) Growth.renderProfile();
+  renderWorkGrid();
   if (window.Strategy) { Strategy.ensurePlan(pet); Strategy.checkGoals(); Strategy.renderStrategyPanel(); }
+  if (window.Growth) Growth.renderProfile();
+  renderWorkGrid();
   if (window.Strategy) { Strategy.ensurePlan(pet); Strategy.checkGoals(); Strategy.renderStrategyPanel(); }
   if (window.Skills) Skills.renderSkillsPanel();
   if (window.Friend) Friend.renderFriendPanel();
@@ -2200,6 +2309,7 @@ function bindUI() {
       if (t.dataset.tab === 'care') { renderCare(); }
       if (t.dataset.tab === 'skills' && window.Skills) { Skills.renderSkillsPanel(); }
       if (t.dataset.tab === 'strategy' && window.Strategy) { Strategy.renderStrategyPanel(); }
+      if (t.dataset.tab === 'profile' && window.Growth) { Growth.renderProfile(); }
       if (t.dataset.tab === 'friend' && window.Friend) { Friend.renderFriendPanel(); }
     };
   });
@@ -2214,6 +2324,12 @@ function bindUI() {
       if (a === 'sleep') actSleepToggle();
       if (a === 'pet') actPet();
       if (a === 'meditate') actMeditate();
+      if (a === 'fitness' && window.Fitness) Fitness.open();
+      if (a === 'yoga' && window.Fitness) Fitness.openYoga();
+      if (a === 'school' && window.School) School.open();
+      if (a === 'internet' && window.School) School.openInternet();
+      if (a === 'work' && window.Career) Career.startWork();
+      if (a === 'family' && window.Family) Family.open();
       if (a === 'meet') { if (window.Friend) Friend.meet(); }
       if (a === 'study') { if (window.Skills) Skills.startGame('riddle'); }
     };
@@ -2292,6 +2408,16 @@ function bindUI() {
     pet.sound = e.target.checked; save(true);
     if (pet.sound) beep(700, .06);
   };
+
+  const installBtn = document.getElementById('installBtn');
+  if (installBtn) {
+    installBtn.onclick = async () => {
+      const p = window.__installPrompt;
+      if (p) { p.prompt(); window.__installPrompt = null; installBtn.style.display = 'none'; }
+      else toast('Откройте меню браузера → «Установить приложение»');
+    };
+    if (window.__installPrompt) installBtn.style.display = 'inline-block';
+  }
 
   document.getElementById('resetBtn').onclick = () => {
     modal('Сбросить питомца?', 'Весь прогресс, одежда и внешность будут потеряны.', [
