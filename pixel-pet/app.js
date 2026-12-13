@@ -169,13 +169,23 @@ function faceRects(pet, face, hideEyes) {
   const f = face || 'idle';
 
   if (!hideEyes) {
-    const closed = f === 'sleep' || (eye === 'sleepy' && f !== 'happy' && f !== 'sad');
-    if (closed) {
+    const closed = f === 'sleep' || f === 'yawn' || (eye === 'sleepy' && f !== 'happy' && f !== 'sad');
+    if (f === 'love') {
+      // глаза-сердечки
+      R.push(P(8, 7, 1, 1, '#ff6b9d'), P(10, 7, 1, 1, '#ff6b9d'), P(9, 8, 1, 1, '#ff6b9d'));
+      R.push(P(13, 7, 1, 1, '#ff6b9d'), P(15, 7, 1, 1, '#ff6b9d'), P(14, 8, 1, 1, '#ff6b9d'));
+    }
+    if (f === 'love') {
+      // уже нарисовали
+    } else if (closed) {
       R.push(P(8, 8, 3, 1, '#20203a'), P(13, 8, 3, 1, '#20203a'));
+    } else if (f === 'bored') {
+      R.push(P(8, 8, 3, 1, '#20203a'), P(13, 8, 3, 1, '#20203a')); // полуприкрытые
     } else if (f === 'sad') {
+      R.push(P(7, 6, 5, 5, '#20203a'), P(12, 6, 5, 5, '#20203a'));
       R.push(P(8, 7, 3, 3, white), P(13, 7, 3, 3, white));
-      R.push(P(9, 9, 1, 1, '#20203a'), P(14, 9, 1, 1, '#20203a'));
-      R.push(P(8, 6, 3, 1, '#20203a'), P(13, 6, 3, 1, '#20203a'));
+      R.push(P(9, 9, 2, 1, '#20203a'), P(14, 9, 2, 1, '#20203a'));
+      R.push(P(8, 5, 3, 1, '#20203a'), P(13, 5, 3, 1, '#20203a'));
     } else if (f === 'happy') {
       R.push(P(8, 8, 1, 1, '#20203a'), P(9, 7, 1, 1, '#20203a'), P(10, 8, 1, 1, '#20203a'));
       R.push(P(13, 8, 1, 1, '#20203a'), P(14, 7, 1, 1, '#20203a'), P(15, 8, 1, 1, '#20203a'));
@@ -186,16 +196,30 @@ function faceRects(pet, face, hideEyes) {
       R.push(P(9, 7, 1, 1, '#20203a'), P(14, 7, 1, 1, '#20203a'));
       R.push(P(8, 8, 3, 1, '#ffc93c'), P(13, 8, 3, 1, '#ffc93c'));
     } else {
+      // белок с тонкой обводкой — глаза читаются на любом цвете тела
+      R.push(P(7, 6, 5, 5, '#20203a'), P(12, 6, 5, 5, '#20203a'));
       R.push(P(8, 7, 3, 3, white), P(13, 7, 3, 3, white));
-      R.push(P(9, 8, 1, 2, '#20203a'), P(14, 8, 1, 2, '#20203a'));
-      R.push(P(10, 7, 1, 1, '#d8d2ff'), P(15, 7, 1, 1, '#d8d2ff'));
+      R.push(P(9, 7, 2, 2, '#20203a'), P(14, 7, 2, 2, '#20203a'));
+      R.push(P(9, 7, 1, 1, '#ffffff'), P(14, 7, 1, 1, '#ffffff'));
     }
   }
 
   // рот
-  if (f === 'sad') R.push(P(11, 11, 2, 1, '#20203a'));
-  else if (f === 'happy' || f === 'eat') {
-    R.push(P(11, 9, 2, 1, '#20203a'), P(11, 10, 2, 1, f === 'eat' ? '#ff6b9d' : '#ff8fa3'));
+  if (f === 'sad') {
+    R.push(P(10, 11, 4, 1, '#20203a'));
+    R.push(P(10, 10, 1, 1, '#20203a'), P(13, 10, 1, 1, '#20203a')); // уголки вниз
+  } else if (f === 'happy' || f === 'eat') {
+    R.push(P(10, 9, 4, 1, '#20203a'), P(10, 10, 4, 1, f === 'eat' ? '#ff6b9d' : '#ff8fa3'));
+    R.push(P(11, 11, 2, 1, '#c2185b')); // язык
+  } else if (f === 'love') {
+    // рот-сердечко + звёздочки в глазах
+    R.push(P(11, 10, 2, 1, '#ff6b9d'), P(10, 11, 1, 1, '#ff6b9d'), P(13, 11, 1, 1, '#ff6b9d'));
+    R.push(P(4, 6, 1, 1, '#ff9ecd'), P(19, 7, 1, 1, '#ff9ecd'));
+  } else if (f === 'bored') {
+    R.push(P(11, 10, 2, 1, '#20203a'));
+    R.push(P(8, 6, 3, 1, '#20203a'), P(13, 6, 3, 1, '#20203a')); // брови
+  } else if (f === 'yawn') {
+    R.push(P(10, 10, 4, 2, '#7a1f3a'), P(11, 12, 2, 1, '#ff8fa3'));
   } else R.push(P(11, 10, 2, 1, '#20203a'));
 
   if (pet.blush && !hideEyes) R.push(P(6, 9, 2, 1, '#ff9ecd'), P(16, 9, 2, 1, '#ff9ecd'));
@@ -458,14 +482,27 @@ function defaultPet() {
 }
 
 function load() {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return defaultPet();
-    const s = JSON.parse(raw);
-    return Object.assign(defaultPet(), s);
-  } catch (e) {
-    return defaultPet();
+  const read = key => {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    try {
+      const obj = JSON.parse(raw);
+      return obj && typeof obj === 'object' ? obj : null;
+    } catch (e) { return null; }
+  };
+  let saved = read(SAVE_KEY);
+  let recovered = false;
+  if (!saved) {
+    // основной сейв битый — берём резервную копию
+    saved = read(SAVE_KEY + '_backup');
+    if (saved) recovered = true;
   }
+  if (!saved) return defaultPet();
+  const merged = Object.assign(defaultPet(), saved);
+  if (recovered) {
+    setTimeout(() => toast('Сохранение восстановлено из резервной копии 💾'), 1400);
+  }
+  return sanitize(merged);
 }
 
 let saveTimer = 0;
@@ -475,7 +512,53 @@ function save(force) {
   const now = Date.now();
   if (!force && now - saveTimer < 4000) return;
   saveTimer = now;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(pet)); } catch (e) {}
+  try {
+    const raw = JSON.stringify(pet);
+    localStorage.setItem(SAVE_KEY, raw);
+    // страховка: обрезаем историю и держим резервную копию раз в 10 сохранений
+    saveCount = (saveCount || 0) + 1;
+    if (saveCount % 10 === 0) localStorage.setItem(SAVE_KEY + '_backup', raw);
+  } catch (e) {
+    // переполнение квоты — чистим историю и пробуем ещё раз
+    try {
+      pet.log = (pet.log || []).slice(-8);
+      if (pet.friendCtx && pet.friendCtx.friend) {
+        pet.friendCtx.friend.history = (pet.friendCtx.friend.history || []).slice(-12);
+      }
+      localStorage.setItem(SAVE_KEY, JSON.stringify(pet));
+    } catch (e2) { console.warn('save failed', e2); }
+  }
+}
+
+/* валидация состояния: чиним битые поля вместо падения */
+function sanitize(p) {
+  const num = (v, fallback, min, max) => {
+    const n = Number(v);
+    if (!isFinite(n)) return fallback;
+    return Math.max(min, Math.min(max, n));
+  };
+  p.stats = p.stats || {};
+  ['hunger', 'energy', 'mood', 'clean'].forEach(k => {
+    p.stats[k] = num(p.stats[k], 70, 0, 100);
+  });
+  p.xp = num(p.xp, 0, 0, 1e9);
+  p.coins = num(p.coins, 40, 0, 1e9);
+  p.poops = Array.isArray(p.poops) ? p.poops.slice(0, 12) : [];
+  p.owned = Array.isArray(p.owned) ? p.owned.filter(x => typeof x === 'string') : ['tee', 'shorts'];
+  p.log = Array.isArray(p.log) ? p.log.slice(-30) : [];
+  p.skills = p.skills && typeof p.skills === 'object' ? p.skills : {};
+  ['logic', 'memory', 'comm', 'empathy', 'creativity', 'focus'].forEach(k => {
+    p.skills[k] = num(p.skills[k], 0, 0, 100);
+  });
+  p.outfit = p.outfit && typeof p.outfit === 'object' ? p.outfit : {};
+  p.species = typeof p.species === 'string' ? p.species : 'blob';
+  if (!p.colors || typeof p.colors !== 'object') p.colors = { body: '#7ce38b', accent: '#ff9ecd' };
+  p.name = typeof p.name === 'string' ? p.name.slice(0, 14) : 'Питомец';
+  p.sleeping = !!p.sleeping;
+  p.poopTimer = num(p.poopTimer, 0, 0, 1e9);
+  p.born = num(p.born, Date.now(), 0, Date.now() + 1000);
+  p.created = !!p.created;
+  return p;
 }
 
 /* ---------------- утилиты времени ---------------- */
@@ -553,6 +636,27 @@ window.TamaHooks = {
   stageIndex: () => stageIndex(),
   stageName: (i) => (STAGES[i] || STAGES[0]).name,
   beep: (f, d, t) => beep(f, d, t || 'square', 0.04),
+  bubble: (t, ms) => bubble(t, ms),
+  setFace,
+  dust: (ms) => dustPuff(ms),
+  floatFxAt: (selector, symbol) => floatFxAt(selector, symbol),
+  canPlay: () => !pet.sleeping && !ui.bathing,
+  actions: {
+    get play() { return actPlay; },
+    get clean() { return actClean; },
+    get walk() { return actWalk; },
+    get feed() { return () => openFeedModal(); },
+    get sleepPrompt() { return sleepPrompt; },
+    get code() { return actCode; },
+    get window() { return actWindow; },
+    get dresser() { return actDresser; },
+    get mirror() { return actMirror; },
+    get sofa() { return actSofa; },
+    get cook() { return actCook; },
+    get table() { return actTable; },
+    get snack() { return actSnack; },
+    get yawn() { return actYawn; },
+  },
 };
 
 function melody(notes) {
@@ -979,7 +1083,11 @@ function setFace(face, ms) {
 function currentFace() {
   if (ui.face !== 'idle') return ui.face;
   if (pet.sleeping) return 'sleep';
-  if (pet.stats.mood < 28 || pet.stats.hunger < 20) return 'sad';
+  if (pet.stats.hunger < 18) return 'sad';
+  if (pet.stats.energy < 16) return 'yawn';
+  if (pet.stats.mood < 28) return 'sad';
+  if (pet.stats.mood < 45) return 'bored';
+  if (pet.stats.mood > 88) return 'happy';
   return 'idle';
 }
 
@@ -1023,6 +1131,7 @@ function spawnPoop(silent) {
 
 function tick() {
   const now = Date.now();
+  if (document.hidden) { pet._lastTick = now; return; }
   const dt = Math.min((now - (pet._lastTick || now)) / 1000, 120);
   pet._lastTick = now;
   if (dt <= 0) return;
@@ -1059,6 +1168,9 @@ function tick() {
   pet.poopTimer = (pet.poopTimer || 0) + dt;
   if (!pet.sleeping && pet.poopTimer > 5400) { pet.poopTimer = 0; spawnPoop(false); }
   if (pet.poops.length) addStat('clean', -0.02 * perMin * pet.poops.length);
+
+  // самостоятельное поведение и подсказки предметов
+  if (window.Life) Life.tick();
 
   // старость и перерождение
   checkOldAge();
@@ -1279,6 +1391,196 @@ function openBirth() {
   Birth.open('birth', { onDone: () => { oldShown = false; } });
 }
 
+
+
+/* =========================================================
+   УЮТ: кастомизация комнаты
+   ========================================================= */
+const DECOR_ITEMS = [
+  { id: 'plant',  name: 'Растение',   icon: '🪴' },
+  { id: 'lamp',   name: 'Гирлянда',   icon: '✨' },
+  { id: 'poster', name: 'Постер',     icon: '🖼' },
+  { id: 'rug',    name: 'Коврик',     icon: '🟪' },
+];
+
+function ensureDecor() {
+  if (!pet.decor || typeof pet.decor !== 'object') {
+    pet.decor = { plant: true, lamp: true, poster: false, rug: true };
+  }
+  DECOR_ITEMS.forEach(d => { if (typeof pet.decor[d.id] !== 'boolean') pet.decor[d.id] = d.id !== 'poster'; });
+  return pet.decor;
+}
+
+function applyDecor() {
+  const stage = document.querySelector('.stage');
+  if (!stage) return;
+  const d = ensureDecor();
+  DECOR_ITEMS.forEach(it => stage.classList.toggle('decor-' + it.id, !!d[it.id]));
+}
+
+function renderDecor() {
+  const host = document.getElementById('decorGrid');
+  if (!host) return;
+  const d = ensureDecor();
+  host.innerHTML = DECOR_ITEMS.map(it =>
+    `<button class="decor-item${d[it.id] ? ' on' : ''}" data-decor="${it.id}">
+       <span class="decor-ic">${it.icon}</span><span class="decor-name">${it.name}</span>
+       <span class="decor-state">${d[it.id] ? '✓' : ''}</span>
+     </button>`).join('');
+  host.querySelectorAll('[data-decor]').forEach(b => {
+    b.onclick = () => {
+      const id = b.dataset.decor;
+      d[id] = !d[id];
+      applyDecor();
+      renderDecor();
+      beep(d[id] ? 780 : 480, .06);
+      toast(d[id] ? 'Добавили уют ✨' : 'Убрали');
+      save(true);
+    };
+  });
+}
+
+/* =========================================================
+   ДЕЙСТВИЯ ПРЕДМЕТОВ
+   ========================================================= */
+function dustPuff(ms) {
+  const dust = document.getElementById('dust');
+  if (!dust) return;
+  const n = Math.max(2, Math.min(8, Math.round((ms || 600) / 180)));
+  for (let i = 0; i < n; i++) setTimeout(() => {
+    const p = document.createElement('div');
+    p.className = 'puff';
+    p.style.left = (48 + Math.random() * 6) + '%';
+    dust.appendChild(p);
+    setTimeout(() => p.remove(), 800);
+  }, i * 90);
+}
+
+function floatFxAt(selector, symbol) {
+  const node = typeof selector === 'string' ? document.querySelector(selector) : selector;
+  if (!node) { floatFx(symbol, null); return; }
+  const r = node.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.className = 'float';
+  el.textContent = symbol;
+  el.style.left = (r.left + r.width / 2) + 'px';
+  el.style.top = (r.top + r.height * 0.4) + 'px';
+  document.getElementById('fxLayer').appendChild(el);
+  setTimeout(() => el.remove(), 1200);
+}
+
+function actYawn() {
+  setFace('sleep', 2200);
+  bubble('а-а-ах… 💤');
+  floatFxAt('#petMover', '💤');
+  beep(300, .22, 'sine', .03);
+  addStat('energy', -1);
+  logSay('Зевнул(а) — пора отдохнуть.');
+  renderAll();
+}
+
+function sleepPrompt() {
+  modal('🛏 Пора спать?', 'Питомец зевнул и забрался на кровать. Уложить его спать?',
+    [{ label: 'Не сейчас' }, { label: 'Уложить 💤', primary: true, onClick: () => actSleepToggle() }]);
+}
+
+function actCode() {
+  if (pet.sleeping) return;
+  const gain = 3 + Math.round((pet.skills.logic || 0) / 25);
+  addXp(gain); addStat('mood', 2); addStat('energy', -3);
+  if (window.Skills) { Skills.addSkill(pet, 'logic', 2.5); Skills.addSkill(pet, 'focus', 1.5); }
+  setFace('happy', 1600);
+  addCoins(3);
+  const lines = ['пишет код…', 'ищет багу…', 'запушил(а) коммит', 'читает документацию'];
+  bubble(lines[Math.floor(Math.random() * lines.length)]);
+  floatFxAt('.r-desk', '💻');
+  beep(660, .05); setTimeout(() => beep(880, .05), 90);
+  logSay('Посидел(а) за ноутбуком: +' + gain + ' опыта, логика растёт.');
+  questProgress('train');
+  renderAll();
+}
+
+function actWindow() {
+  if (pet.sleeping) return;
+  const w = weatherOf();
+  const hrs = hourNow();
+  const night = hrs >= 21 || hrs < 6.5;
+  const texts = {
+    rain: 'дождь стучит по стеклу 🌧',
+    snow: 'снежинки кружатся ❄',
+    clear: night ? 'звёзды такие яркие ✨' : 'облака плывут ☁',
+  };
+  bubble(texts[w] || texts.clear);
+  setFace('happy', 2200);
+  addStat('mood', 4);
+  floatFxAt('.r-window', night ? '✨' : '☁');
+  if (window.Skills) Skills.addSkill(pet, 'creativity', 2);
+  logSay('Посмотрел(а) в окно: ' + (texts[w] || texts.clear));
+  renderAll();
+}
+
+function actDresser() {
+  if (pet.sleeping) return;
+  bubble('выбирает наряд…');
+  floatFxAt('.r-dresser', '👕');
+  const tab = document.querySelector('.tab[data-tab="style"]');
+  if (tab) tab.click();
+  addStat('mood', 3);
+  renderAll();
+}
+
+function actMirror() {
+  if (pet.sleeping) return;
+  bubble(pet.stats.mood > 60 ? 'я сегодня милаха ✨' : 'надо бы причесаться…');
+  setFace('happy', 2000);
+  addStat('mood', 4);
+  addStat('clean', 3);
+  floatFxAt('.r-mirror', '🪞');
+  if (window.Skills) Skills.addSkill(pet, 'empathy', 1.5);
+  renderAll();
+}
+
+function actSofa() {
+  if (pet.sleeping) return;
+  addStat('energy', 8); addStat('mood', 5);
+  setFace('happy', 2400);
+  bubble('уютно… 🛋');
+  floatFxAt('.r-sofa', '💤');
+  beep(420, .1, 'sine', .03);
+  logSay('Повалялся(ась) на диване (+8 энергии).');
+  renderAll();
+}
+
+function actCook() {
+  if (pet.sleeping) return;
+  addStat('mood', 3); addXp(3);
+  bubble('пахнет вкусно 🍲');
+  floatFxAt('.r-stove', '🍲');
+  if (Math.random() < .3) { addCoins(-2); toast('Потратил 2◉ на продукты'); }
+  logSay('Понюхал(а) еду на плите.');
+  renderAll();
+}
+
+function actTable() {
+  if (pet.sleeping) return;
+  addStat('mood', 3); addXp(2);
+  bubble('сидит за столом');
+  floatFxAt('.r-table', '🍽');
+  logSay('Посидел(а) за столом, глядя в окно.');
+  renderAll();
+}
+
+function actSnack() {
+  if (pet.sleeping) return;
+  if (pet.coins < 3) { toast('Нужно 3◉ на попкорн'); return; }
+  addCoins(-3);
+  addStat('hunger', 6); addStat('mood', 4);
+  bubble('хруст-хруст 🍿');
+  floatFxAt('.r-coffee', '🍿');
+  logSay('Хрустнул(а) попкорном.');
+  renderAll();
+}
+
 /* =========================================================
    КОМНАТЫ
    ========================================================= */
@@ -1339,11 +1641,24 @@ function initRooms() {
   }, 1400);
 }
 
+function transitionVeil() {
+  const v = document.getElementById('roomVeil');
+  if (!v) return;
+  v.classList.remove('on');
+  void v.offsetWidth;
+  v.classList.add('on');
+  setTimeout(() => v.classList.remove('on'), 520);
+}
+
 function goRoom(id) {
   if (!window.Rooms) return;
   const changed = id !== Rooms.current;
   Rooms.set(id);
   pet.room = id;
+  if (changed) {
+    if (window.Life) { Life.resetPosition(); Life.clearSpot(); }
+    transitionVeil();
+  }
   const info = Rooms.info(id);
   if (changed) {
     beep(620, .05);
@@ -1855,10 +2170,14 @@ function renderAll() {
   renderHome();
   renderCare();
   renderStyle();
+  applyDecor();
+  renderDecor();
   renderDay();
+  if (window.Strategy) { Strategy.ensurePlan(pet); Strategy.checkGoals(); Strategy.renderStrategyPanel(); }
   if (window.Strategy) { Strategy.ensurePlan(pet); Strategy.checkGoals(); Strategy.renderStrategyPanel(); }
   if (window.Skills) Skills.renderSkillsPanel();
   if (window.Friend) Friend.renderFriendPanel();
+  applyDecor();
 }
 
 /* =========================================================
@@ -1904,10 +2223,58 @@ function bindUI() {
   tapZone.style.cursor = 'pointer';
   tapZone.addEventListener('click', (e) => {
     if (tapZone.classList.contains('outside')) return;
+
+    // 1) попали по самому питомцу?
+    const petBox = document.getElementById('petSvg').getBoundingClientRect();
+    const hitPet = e && e.clientX >= petBox.left && e.clientX <= petBox.right &&
+      e.clientY >= petBox.top && e.clientY <= petBox.bottom;
+
+    if (!hitPet) {
+      // тап по комнате — питомец идёт в это место
+      if (pet.sleeping) return;
+      const scene = tapZone.getBoundingClientRect();
+      const pct = Math.round((e.clientX - scene.left) / scene.width * 100);
+      if (window.Life) Life.walkTo(pct);
+      return;
+    }
+
     if (pet.sleeping) { wake('разбудили поглаживанием'); return; }
-    actPet();
-    if (e && e.clientX) floatFx('💗', e.clientX);
+    tapPetReaction(e);
   });
+
+  // три реакции на тап по питомцу, чередуются
+  let petTapKind = 0;
+  function tapPetReaction(e) {
+    petTapKind = (petTapKind + 1) % 3;
+    const scene = document.getElementById('scene');
+    scene.classList.add('petted');
+    setTimeout(() => scene.classList.remove('petted'), 520);
+    if (petTapKind === 0) {
+      actPet();
+      for (let i = 0; i < 3; i++) setTimeout(() => floatFxAt('#petMover', ['💗', '💖', '💕'][i % 3]), i * 120);
+    } else if (petTapKind === 1) {
+      // подбросить
+      const svg = document.getElementById('petSvg');
+      svg.classList.add('tossed');
+      setTimeout(() => svg.classList.remove('tossed'), 620);
+      addStat('mood', 10); addStat('energy', -2); addXp(3);
+      setFace('happy', 1600);
+      bubble('уи-и! 🎉');
+      melody([784, 988, 1175]);
+      logSay('Подбросили питомца — визжит от восторга.');
+      questProgress('play');
+      renderAll();
+    } else {
+      // пощекотать / поиграть
+      addStat('mood', 7); addXp(2);
+      setFace('happy', 1800);
+      bubble('хи-хи, щекотно!');
+      floatFxAt('#petMover', '✨');
+      beep(1050, .05); setTimeout(() => beep(1250, .05), 80);
+      logSay('Пощекотали питомца.');
+      renderAll();
+    }
+  }
 
   document.getElementById('notifyToggle').onchange = e => {
     const tg = window.Telegram && window.Telegram.WebApp;
@@ -2019,6 +2386,18 @@ function initTelegram() {
   } catch (e) {}
 }
 
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && pet && pet.created) {
+    if (pet._hiddenAt && Date.now() - pet._hiddenAt > 60000) tickOffline(pet._hiddenAt);
+    pet._lastTick = Date.now();
+    pet._hiddenAt = 0;
+    renderAll();
+  } else if (document.hidden) {
+    pet._hiddenAt = Date.now();
+    save(true);
+  }
+});
+
 function boot() {
   initTelegram();
   pet = load();
@@ -2028,17 +2407,23 @@ function boot() {
   if (!pet.created) {
     setTimeout(() => openBirth(), 400);
   } else {
-    tickOffline(pet.lastSeen);
+    // защита от двойного распада: считаем оффлайн только до текущей загрузки
+    const lastSeen = Number(pet.lastSeen) || Date.now();
+    if (lastSeen > Date.now() - 12 * HOUR) tickOffline(lastSeen);
+    pet.lastSeen = Date.now();
+    save(true);
   }
 
   initStars();
   initRooms();
+  if (pet.room && window.Rooms) { Rooms.set(pet.room, true); }
   if (window.Skills) Skills.ensureSkills(pet);
   if (window.Friend) Friend.ensureFriendData(pet);
   bindUI();
   renderAll();
   renderStyle();
   setInterval(tick, 1000);
+  if (window.Life) Life.start();
   // перерисовка рассвета/заката
   setInterval(() => { renderStage(); renderHome(); renderDay(); }, 30000);
   save(true);

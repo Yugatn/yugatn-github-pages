@@ -286,3 +286,10 @@
 .r-monitor.off .r-monitor-screen{background:#15152a}
 .r-monitor.off .r-monitor-ui{opacity:0}
 .r-tv{transition:opacity .4s}
+
+/* глубина: мягкие контактные тени под мебелью */
+.r-desk:after,.r-dresser:after,.r-fridge:after,.r-table:after,.r-bathtub:after,
+.r-sink:after,.r-tv-unit:after,.r-sofa:after,.r-coffee:after{
+  content:'';position:absolute;left:6%;right:6%;bottom:-5px;height:8px;border-radius:50%;
+  background:#00000044;filter:blur(3px);z-index:-1}
+.r-rug{box-shadow:inset 0 0 22px #00000044}

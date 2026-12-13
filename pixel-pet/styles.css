@@ -49,7 +49,7 @@ body{
 .sky{position:absolute;inset:0;transition:background 2s linear}
 .stars{position:absolute;inset:0;opacity:0;transition:opacity 2s}
 .scene{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:52px}
-#petSvg{width:150px;height:150px;image-rendering:pixelated;filter:drop-shadow(0 6px 0 rgba(0,0,0,.28))}
+#petSvg{width:108px;height:108px;image-rendering:pixelated;filter:drop-shadow(0 6px 0 rgba(0,0,0,.28))}
 .ground{
   position:absolute;left:0;right:0;bottom:0;height:56px;
   background:linear-gradient(#3a7d44,#2c5f35);
