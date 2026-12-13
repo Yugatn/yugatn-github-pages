@@ -30,7 +30,8 @@
     // путь развития и дисциплина ускоряют профильные навыки
     if (window.Strategy) amount = amount * Strategy.skillMult(pet, id);
     const before = skillLevel(pet.skills[id]);
-    pet.skills[id] = Math.min(100, (pet.skills[id] || 0) + amount);
+    // навык не может уйти ниже нуля, даже при штрафах
+    pet.skills[id] = Math.max(0, Math.min(100, (pet.skills[id] || 0) + amount));
     pet.skills[id] = Math.round(pet.skills[id] * 10) / 10;
     const after = skillLevel(pet.skills[id]);
     if (after > before) {

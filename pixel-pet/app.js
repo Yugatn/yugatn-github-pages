@@ -1207,6 +1207,7 @@ function tick() {
   if (pet.poops.length) addStat('clean', -0.02 * perMin * pet.poops.length);
 
   // здоровье, привычки, склад характера
+  if (window.Balance) Balance.tickBalance(pet);
   if (window.Growth) {
     Growth.tickHealth(pet, dt);
     Growth.tickLoneliness(pet, dt);
@@ -1460,6 +1461,10 @@ function autoHabitActions(dt) {
   const ready = habitAct.filter(a => (h[a.id] || 0) >= a.min);
   if (!ready.length) return;
   const a = ready[Math.floor(Math.random() * ready.length)];
+  if (window.Balance) {
+    const bal = Balance.ensure(pet);
+    bal.addiction = Math.max(0, bal.addiction - 1.5);
+  }
   setFace(a.face, 2200);
   bubble(a.bubble);
   floatFxAt('#petMover', a.id === 'fitness' ? '💪' : a.id === 'yoga' ? '🧘' : '📚');
@@ -1508,6 +1513,8 @@ function renderWorkGrid() {
   if (window.Growth) Growth.ensureHealth(petState);
   const job = petState.career && petState.career.job ? Career.jobById(petState.career.job) : null;
   const stock = petState.food ? petState.food.stock : 0;
+  const pantry = window.Food ? Food.ensurePantry(petState) : {};
+  const canCook = Object.values(pantry).some(v => v > 0);
   const lvl = window.Career ? Career.levels[petState.career.level || 0] : '';
   host.innerHTML = `
     <button class="btn" id="wgJob">${job ? job.icon + ' ' + job.name + ' · ' + lvl : '💼 Выбрать профессию'}</button>
@@ -2122,6 +2129,33 @@ function renderStyle() {
   paint(document.getElementById('previewSvg'), pet, 'happy');
 
   const box = document.getElementById('creator');
+  // внешность (вид, цвет, глаза) фиксируется при рождении — после него меняем только одежду
+  const born = !!pet.created;
+  const lock = document.getElementById('lookLock');
+  if (lock) lock.classList.toggle('show', born);
+  if (box) box.classList.toggle('locked', born);
+
+  if (born) {
+    // заблокированный вид: только имя и краткая справка
+    box.innerHTML = `
+      <div class="look-fixed">
+        <div class="look-fixed-t">🔒 Внешность зафиксирована при рождении</div>
+        <div class="muted small">Вид, цвет тела, глаза и детали выбираются на экране рождения и больше не меняются.
+        Здесь можно поменять имя и одежду — она покупается в гардеробе ниже.</div>
+        <div class="field">
+          <div class="lbl">Имя питомца</div>
+          <input type="text" id="nameInput" maxlength="14" value="${(pet.name || '').replace(/"/g, '&quot;')}">
+        </div>
+      </div>`;
+    const ni = document.getElementById('nameInput');
+    ni.addEventListener('input', e => {
+      pet.name = e.target.value.trim().slice(0, 14);
+      renderHud(); save(true);
+    });
+    renderWardrobe();
+    return;
+  }
+
   if (box.dataset.init !== '1') {
     box.dataset.init = '1';
     box.innerHTML = `
@@ -2278,9 +2312,11 @@ function renderAll() {
   applyDecor();
   renderDecor();
   renderDay();
+  if (window.Balance) Balance.renderBalanceBlock();
   if (window.Growth) Growth.renderProfile();
   renderWorkGrid();
   if (window.Strategy) { Strategy.ensurePlan(pet); Strategy.checkGoals(); Strategy.renderStrategyPanel(); }
+  if (window.Balance) Balance.renderBalanceBlock();
   if (window.Growth) Growth.renderProfile();
   renderWorkGrid();
   if (window.Strategy) { Strategy.ensurePlan(pet); Strategy.checkGoals(); Strategy.renderStrategyPanel(); }
@@ -2324,6 +2360,7 @@ function bindUI() {
       if (a === 'sleep') actSleepToggle();
       if (a === 'pet') actPet();
       if (a === 'meditate') actMeditate();
+      if (a === 'cook' && window.Food) Food.openCook();
       if (a === 'fitness' && window.Fitness) Fitness.open();
       if (a === 'yoga' && window.Fitness) Fitness.openYoga();
       if (a === 'school' && window.School) School.open();

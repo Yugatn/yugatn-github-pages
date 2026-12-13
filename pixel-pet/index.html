@@ -19,6 +19,7 @@
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="life.css">
 <link rel="stylesheet" href="growth.css">
+<link rel="stylesheet" href="food.css">
 </head>
 <body>
 <div id="app">
@@ -190,6 +191,11 @@
         </div>
       </div>
 
+      <!-- КУХНЯ -->
+      <div class="overlay cook" id="cookOverlay">
+        <div class="cook-box"><div class="cook-body" id="cookBody"></div></div>
+      </div>
+
       <!-- ТЕТРИС -->
       <div class="overlay game" id="gameOverlay">
         <div class="game-box">
@@ -252,22 +258,42 @@
             <div class="muted small" id="xpText">0 / 100</div>
           </div>
         </div>
-        <div class="grid2">
-          <button class="btn primary" data-act="feed">🍎 Покормить</button>
-          <button class="btn" data-act="play">🎮 Тетрис</button>
-          <button class="btn" data-act="walk">🌳 Гулять</button>
-          <button class="btn" data-act="clean">🛁 Мыться</button>
-          <button class="btn" data-act="sleep">🌙 Спать</button>
-          <button class="btn" data-act="pet">💗 Погладить</button>
-          <button class="btn" data-act="study">🧩 Загадки</button>
-          <button class="btn" data-act="meet">👋 Друг</button>
-          <button class="btn" data-act="meditate">🧘 Медитация</button>
-          <button class="btn" data-act="fitness">💪 Зарядка</button>
-          <button class="btn" data-act="yoga">🧘‍♂️ Йога</button>
-          <button class="btn" data-act="school">🎒 Школа</button>
-          <button class="btn" data-act="internet">🌐 Интернет</button>
-          <button class="btn" data-act="work">💼 Работа</button>
-          <button class="btn" data-act="family">💍 Семья</button>
+        <div class="act-groups" id="actGroups">
+          <div class="act-group">
+            <div class="act-label">🍽 Питание</div>
+            <div class="act-row">
+              <button class="btn primary" data-act="feed">🍎 Покормить</button>
+              <button class="btn cook-hot" data-act="cook">🍳 Готовить</button>
+            </div>
+          </div>
+          <div class="act-group">
+            <div class="act-label">💛 Уход</div>
+            <div class="act-row">
+              <button class="btn" data-act="pet">💗 Погладить</button>
+              <button class="btn" data-act="clean">🛁 Мыться</button>
+              <button class="btn" data-act="sleep">🌙 Спать</button>
+            </div>
+          </div>
+          <div class="act-group">
+            <div class="act-label">🎓 Развитие</div>
+            <div class="act-row">
+              <button class="btn" data-act="play">🎮 Играть</button>
+              <button class="btn" data-act="school">🎒 Школа</button>
+              <button class="btn" data-act="internet">🌐 Интернет</button>
+              <button class="btn" data-act="fitness">💪 Зарядка</button>
+              <button class="btn" data-act="yoga">🧘‍♂️ Йога</button>
+              <button class="btn" data-act="meditate">🧘 Медитация</button>
+            </div>
+          </div>
+          <div class="act-group">
+            <div class="act-label">🌍 Жизнь</div>
+            <div class="act-row">
+              <button class="btn" data-act="walk">🌳 Гулять</button>
+              <button class="btn" data-act="meet">👋 Друг</button>
+              <button class="btn" data-act="work">💼 Работа</button>
+              <button class="btn" data-act="family">💍 Семья</button>
+            </div>
+          </div>
         </div>
         <div class="card">
           <div class="h">Событие дня</div>
@@ -286,6 +312,7 @@
         <div class="card">
           <div class="h">Состояние</div>
           <ul class="stats" id="statsList"></ul>
+          <div class="balance-block" id="balanceBlock"></div>
         </div>
         <div class="card log-card">
           <div class="h">Дневник</div>
@@ -316,7 +343,7 @@
       <!-- ВИД -->
       <section class="panel" id="panel-style">
         <div class="card">
-          <div class="h">Внешность</div>
+          <div class="h">Внешность <span class="look-lock" id="lookLock">🔒 только до рождения</span></div>
           <div class="avatar-preview">
             <svg id="previewSvg" viewBox="0 0 24 24" shape-rendering="crispEdges"></svg>
           </div>
@@ -378,6 +405,7 @@
 <script src="growth.js"></script>
 <script src="fitness.js"></script>
 <script src="career.js"></script>
+<script src="food.js"></script>
 <script src="game.js"></script>
 <script src="app.js"></script>
 <script>
