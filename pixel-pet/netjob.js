@@ -140,6 +140,7 @@
     n.earned += price;
     n.sold++;
     n.publishing = false;
+    if (window.Journal) { Journal.touch('netjob'); Journal.add(`Опубликован(а) «${p.name}» (${quality})`, { icon: '💻' }); }
 
     H().melody([784, 988, 1175]);
     H().floatFxAt('#petMover', '💾');

@@ -1281,6 +1281,7 @@ function bornWith(data) {
   save(true);
   if (window.Rooms && Rooms.current !== 'room') goRoom('room');
   setTimeout(() => bubble('Привет! Я родился 🐣'), 800);
+  if (window.Helper) setTimeout(() => Helper.suggestTour(), 1400);
 }
 
 function reincarnate(data) {
@@ -2326,6 +2327,9 @@ function renderAll() {
   if (window.Growth) Growth.renderProfile();
   if (window.House) House.renderBadge();
   if (window.Hints) Hints.render();
+  if (window.Feelings) Feelings.renderCard();
+  if (window.Badges) Badges.check(pet);
+  if (window.Journal) renderLifePanel();
   if (window.Planner) Planner.renderHomeCard();
   renderWorkGrid();
   if (window.Strategy) { Strategy.ensurePlan(pet); Strategy.checkGoals(); Strategy.renderStrategyPanel(); }
@@ -2337,6 +2341,12 @@ function renderAll() {
   if (window.Skills) Skills.renderSkillsPanel();
   if (window.Friend) Friend.renderFriendPanel();
   applyDecor();
+}
+
+/* --------- панель «Дневник» --------- */
+function renderLifePanel() {
+  if (window.Journal) Journal.renderPanel();
+  if (window.Badges) Badges.renderBadges();
 }
 
 /* --------- панель «План» --------- */
@@ -2392,6 +2402,7 @@ function bindUI() {
       if (t.dataset.tab === 'profile' && window.Growth) { Growth.renderProfile(); }
       if (t.dataset.tab === 'friend' && window.Friend) { Friend.renderFriendPanel(); }
       if (t.dataset.tab === 'plan') { renderPlanPanel(); }
+      if (t.dataset.tab === 'life') { renderLifePanel(); }
     };
   });
 
@@ -2406,7 +2417,7 @@ function bindUI() {
       if (a === 'pet') actPet();
       if (a === 'meditate') actMeditate();
       if (a === 'cook' && window.Food) Food.openCook();
-      if (a === 'cleanup' && window.House) House.open();
+      if (a === 'cleanup' && window.House) { House.open(); if (window.Journal) Journal.touch('cleanup'); }
       if (a === 'netjob' && window.NetJob) NetJob.open();
       if (a === 'planner' && window.Planner) Planner.open();
       if (a === 'fitness' && window.Fitness) Fitness.open();
@@ -2493,6 +2504,11 @@ function bindUI() {
     pet.sound = e.target.checked; save(true);
     if (pet.sound) beep(700, .06);
   };
+
+  const helpBtn = document.getElementById('helpBtn');
+  if (helpBtn) helpBtn.onclick = () => window.Helper && Helper.openHelp('tour');
+  const glossBtn = document.getElementById('glossBtn');
+  if (glossBtn) glossBtn.onclick = () => window.Helper && Helper.openHelp('glossary');
 
   const installBtn = document.getElementById('installBtn');
   if (installBtn) {

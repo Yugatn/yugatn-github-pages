@@ -1028,7 +1028,7 @@
     host.innerHTML = `
       <div class="card friend-card">
         <div class="friend-head">
-          <div class="friend-av" style="background:linear-gradient(135deg,${f.colors.body},${f.colors.accent})">${f.name.slice(0, 1)}</div>
+          <div class="friend-av" style="background:linear-gradient(135deg,${(f.colors && f.colors.body) || '#8ce38c'},${(f.colors && f.colors.accent) || '#5bbf5b'})">${(f.name || 'Д').slice(0, 1)}</div>
           <div class="friend-info">
             <div class="friend-name">${f.name}</div>
             <div class="muted small">познакомились ${f.placeName ? '· ' + f.placeName.toLowerCase() : ''}</div>

@@ -126,12 +126,16 @@
     el('cleanAll').onclick = () => doAll();
   }
 
-  function gain(pet, coins, energy, xp, habit) {
+  function gain(pet, coins, energy, xp, habit, noteText) {
     H().addCoins(coins);
     H().addStat('energy', -energy);
     H().addXp(xp);
     if (window.Growth) Growth.addHabit(pet, 'discipline', habit);
     if (window.Planner) Planner.note('cleanup', { silent: true });
+    if (window.Journal) {
+      Journal.touch('cleanup');
+      if (noteText) Journal.add(noteText, { icon: '🧹' });
+    }
   }
 
   function doChore(id) {
@@ -149,7 +153,7 @@
     pet.stats.clean = Math.min(100, pet.stats.clean + 12);
     pet.stats.mood = Math.min(100, pet.stats.mood + 2);
 
-    gain(pet, c.coins, c.energy, 5, 12);
+    gain(pet, c.coins, c.energy, 5, 12, `Убрал(а) ${c.name}`);
     H().beep(620, .05); setTimeout(() => H().beep(820, .05), 80);
     H().floatFxAt('#petMover', '✨');
     H().dust ? H().dust(600) : null;
@@ -175,7 +179,7 @@
     const today = dayKey();
     if (h.streakDay !== today) { h.streak = h.streak + 1; h.streakDay = today; }
     pet.stats.clean = Math.min(100, pet.stats.clean + 30);
-    gain(pet, coins, energy, 12, 26);
+    gain(pet, coins, energy, 12, 26, 'Генеральная уборка: весь дом блестит');
     H().melody([659, 784, 988]);
     H().floatFxAt('#petMover', '✨');
     H().logSay(`Генеральная уборка: весь дом блестит. +${coins}◉`);

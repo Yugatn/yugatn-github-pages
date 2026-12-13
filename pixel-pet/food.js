@@ -214,6 +214,7 @@
     if (window.Skills) Skills.addSkill(pet, 'creativity', 3);
     H().addXp(5);
     pet.cooked = (pet.cooked || 0) + 1;
+    if (window.Journal) { Journal.touch('cook'); Journal.add(`Готовка: ${dish.name}`, { icon: '🍳' }); }
 
     el('cookOverlay').classList.remove('on');
     cook.open = false;

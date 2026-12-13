@@ -99,6 +99,8 @@ body{
 
 /* ---------- TABS ---------- */
 .tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.tabs.many{grid-template-columns:repeat(4,1fr)}
+.tabs.many .tab{font-size:6.5px;padding:8px 1px}
 .tab{
   font-family:inherit;font-size:7px;padding:9px 1px;border-radius:10px;cursor:pointer;
   background:var(--panel);color:var(--muted);border:2px solid var(--line);

@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="growth.css">
 <link rel="stylesheet" href="food.css">
 <link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="journal.css">
 </head>
 <body>
 <div id="app">
@@ -192,6 +193,11 @@
         </div>
       </div>
 
+      <!-- ПОМОЩЬ -->
+      <div class="overlay help" id="helpOverlay">
+        <div class="cook-box"><div class="cook-body" id="helpBody"></div></div>
+      </div>
+
       <!-- УБОРКА -->
       <div class="overlay clean" id="cleanOverlay">
         <div class="cook-box"><div class="cook-body" id="cleanBody"></div></div>
@@ -250,13 +256,14 @@
 
     <div class="timer-bar" id="timerBar"></div>
 
-    <nav class="tabs">
+    <nav class="tabs many">
       <button class="tab active" data-tab="home">Дом</button>
       <button class="tab" data-tab="care">Уход</button>
       <button class="tab" data-tab="skills">Навыки</button>
       <button class="tab" data-tab="friend">Друг</button>
       <button class="tab" data-tab="strategy">Путь</button>
       <button class="tab" data-tab="profile">Профиль</button>
+      <button class="tab" data-tab="life">Дневник</button>
       <button class="tab" data-tab="style">Вид</button>
       <button class="tab" data-tab="plan">План</button>
       <button class="tab" data-tab="day">День</button>
@@ -315,6 +322,10 @@
               <button class="btn" data-act="family">💍 Семья</button>
             </div>
           </div>
+        </div>
+        <div class="card feel-card">
+          <div class="h">Как дела у питомца</div>
+          <div id="feelCard"></div>
         </div>
         <div class="card">
           <div class="h">Что важно сейчас</div>
@@ -383,6 +394,12 @@
         </div>
       </section>
 
+      <!-- ДНЕВНИК -->
+      <section class="panel" id="panel-life">
+        <div id="journalWrap"></div>
+        <div class="card" id="badgeWrap"></div>
+      </section>
+
       <!-- ПЛАН -->
       <section class="panel" id="panel-plan">
         <div class="card">
@@ -415,6 +432,8 @@
           <div class="h">Настройки</div>
           <label class="toggle"><input type="checkbox" id="notifyToggle"> <span>Напоминания (если Telegram разрешит)</span></label>
           <label class="toggle"><input type="checkbox" id="soundToggle" checked> <span>Пиксельные звуки</span></label>
+          <button class="btn" id="helpBtn">🎓 Экскурсия по игре</button>
+          <button class="btn" id="glossBtn">📖 Словарик</button>
           <button class="btn" id="rebirthBtn">🔄 Перерождение</button>
           <button class="btn" id="installBtn" style="display:none">📲 Установить приложение</button>
           <button class="btn danger" id="resetBtn">Сбросить питомца</button>
@@ -451,6 +470,7 @@
 <script src="netjob.js"></script>
 <script src="planner.js"></script>
 <script src="hints.js"></script>
+<script src="journal.js"></script>
 <script src="game.js"></script>
 <script src="app.js"></script>
 <script>
