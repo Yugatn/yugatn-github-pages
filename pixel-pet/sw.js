@@ -1,7 +1,7 @@
 /* Service worker: офлайн-кеш и установка как приложение.
    Стратегия: сеть прежде кэша — обновления доходят сразу,
    офлайн работает из кэша. */
-const CACHE = 'pixel-pet-v6';
+const CACHE = 'pixel-pet-v7';
 const FILES = [
   './', './index.html', './styles.css', './rooms.css', './skills.css', './birth.css',
   './strategy.css', './sleep.css', './meditation.css', './life.css', './growth.css',
@@ -12,6 +12,10 @@ const FILES = [
   './food.js', './clean.js', './netjob.js', './planner.js', './hints.js', './journal.js',
   './textbook.js', './panel.js', './praise.js', './drawers.js', './dream.js',
   './game.js', './app.js', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png',
+  './core/pixel-core.css', './core/event-types.js', './core/event-bus.js',
+  './core/module-api.js', './core/module-manager.js',
+  './shared/module-protocol.js',
+  './modules/games/tic-tac-toe/index.html', './modules/games/tic-tac-toe/ttt.js', './modules/games/tic-tac-toe/ttt.css',
 ];
 
 self.addEventListener('install', e => {

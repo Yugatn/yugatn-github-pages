@@ -192,6 +192,7 @@
     { id: 'memory',  name: 'Повтори узор',   icon: '🎛', desc: 'Запомните и повторите мигающую последовательность', skills: ['memory', 'focus'], rounds: 4, cost: 5, coins: 10 },
     { id: 'emotion', minPeriod: 'early', name: 'Угадай эмоцию',  icon: '😊', desc: 'Что чувствует человек в этой ситуации', skills: ['empathy', 'comm'], rounds: 5, cost: 3, coins: 8 },
     { id: 'dialog', minPeriod: 'school',  name: 'Разговор',       icon: '💬', desc: 'Выберите лучший ответ другу', skills: ['comm', 'empathy', 'focus'], rounds: 4, cost: 3, coins: 10 },
+    { id: 'ttt', minPeriod: 'infancy', name: 'Крестики-нолики', icon: '❎', desc: 'Классика 3×3: победи компьютер или друга', skills: ['logic', 'focus'], rounds: 1, cost: 2, coins: 6, module: 'tic-tac-toe' },
     { id: 'chess', minPeriod: 'school',   name: 'Шахматы',        icon: '♟', desc: 'Найдите лучший ход в позиции', skills: ['logic', 'focus'], rounds: 5, cost: 5, coins: 14 },
     { id: 'checkers', minPeriod: 'school',name: 'Шашки',          icon: '⚫', desc: 'Тактика шашечной партии', skills: ['logic', 'memory'], rounds: 5, cost: 4, coins: 12 },
     { id: 'sudoku', minPeriod: 'school',  name: 'Судоку',         icon: '🔢', desc: 'Какое число встанет в клетку', skills: ['logic', 'focus'], rounds: 4, cost: 5, coins: 13 },
@@ -322,6 +323,18 @@
     if (window.Growth && !Growth.gameAllowed(game.id, pet)) {
       const per = Growth.periodOf(pet);
       H().toast(`«${game.name}» откроется позже (сейчас ${per.icon} ${per.name})`);
+      return;
+    }
+
+    // Модульные игры (Модульная система) — запуск в изолированном iframe
+    if (game.module) {
+      if (window.PixelModules && PixelModules.open(game.module, { defaultDifficulty: 3 })) {
+        H().addStat('energy', -game.cost);
+        H().save();
+        H().renderAll();
+      } else {
+        H().toast('Модуль игры не загрузился 😔');
+      }
       return;
     }
 

@@ -26,6 +26,7 @@
 <link rel="stylesheet" href="praise.css">
 <link rel="stylesheet" href="drawers.css">
 <link rel="stylesheet" href="dream.css">
+<link rel="stylesheet" href="core/pixel-core.css">
 </head>
 <body>
 <!-- ВИДИМЫЕ КРАЕШКИ ВЫДВИЖНЫХ ЯЩИКОВ -->
@@ -588,6 +589,19 @@
 <script src="praise.js"></script>
 <script src="game.js"></script>
 <script src="app.js"></script>
+<!-- ===== Модульная система (Ядро модулей): event bus, PixelCore, PixelModules ===== -->
+<script src="shared/module-protocol.js"></script>
+<script src="core/event-types.js"></script>
+<script src="core/event-bus.js"></script>
+<script src="core/module-api.js"></script>
+<script src="core/module-manager.js"></script>
+<script>
+  // Манифест модулей игр (ТЗ §4–8): каждый модуль — iframe modules/games/<id>/index.html
+  (function () {
+    if (!window.PixelModules) return;
+    PixelModules.register({ id: 'tic-tac-toe', kind: 'games', title: 'Крестики-нолики', icon: '❎', src: 'modules/games/tic-tac-toe/index.html', defaultMode: 'ai', defaultDifficulty: 3 });
+  })();
+</script>
 <div class="praise-card" id="praiseCard"></div>
 <div class="praise-fx" id="praiseFx"></div>
 
