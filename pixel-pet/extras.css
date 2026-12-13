@@ -49,6 +49,8 @@
   background:#121826;border:2px solid transparent}
 .pslot.filled{border-color:#2a3348;background:#161f30}
 .pslot.done{opacity:.75}
+.pslot.now{border-color:#ffd166;background:#221c44}
+.pslot.now .pslot-h{color:#ffd166}
 .pslot.done .pslot-k{text-decoration:line-through;color:#7ce38b}
 .pslot-h{font-size:7.5px;color:#8f97bd;width:36px}
 .pslot-k{flex:1;font-size:8.5px;color:#fff}

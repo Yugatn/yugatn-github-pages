@@ -480,6 +480,7 @@
 
   function setTool(tool) {
     st.tool = tool;
+    try { localStorage.setItem('tama_tool_tab', tool); } catch (e) {}
     document.querySelectorAll('.sb-tab').forEach(b => b.classList.toggle('on', b.dataset.tool === tool));
     ['calc', 'timer', 'alarm'].forEach(t => {
       const box = el('tool' + t.charAt(0).toUpperCase() + t.slice(1));
@@ -551,16 +552,8 @@
     const bd = el('sbBackdrop');
     if (bd) bd.onclick = closeSidebar;
 
-    // видимые краешки выдвижных ящиков
-    const eL = el('edgeLeft');
-    if (eL) eL.onclick = () => st.open ? closeSidebar() : openSidebar();
-    const eR = el('edgeRight');
-    if (eR) eR.onclick = () => {
-      if (!window.Planner) return;
-      const o = el('plannerOverlay');
-      if (o && o.classList.contains('on')) Planner.close();
-      else Planner.open();
-    };
+    // видимые краешки выдвижных ящиков управляются из drawers.js
+    // (тап/перетаскивание), здесь только синхронизация класса .on
 
     document.querySelectorAll('.sb-tab').forEach(b => b.onclick = () => setTool(b.dataset.tool));
 
@@ -592,6 +585,14 @@
 
     const aAdd = el('alarmAdd');
     if (aAdd) aAdd.onclick = addAlarm;
+    const aLabel = el('alarmLabel');
+    if (aLabel) aLabel.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); addAlarm(); }
+    });
+    const tMin = el('timerMin');
+    if (tMin) tMin.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); timerStart(tMin.value); }
+    });
 
     document.querySelectorAll('[data-sb]').forEach(b => b.onclick = () => {
       const k = b.dataset.sb;
@@ -604,7 +605,9 @@
 
     loadAlarms();
     renderAlarms();
-    setTool('calc');
+    let savedTool = 'calc';
+    try { savedTool = localStorage.getItem('tama_tool_tab') || 'calc'; } catch (e) {}
+    setTool(['calc', 'timer', 'alarm'].includes(savedTool) ? savedTool : 'calc');
     renderCalc();
     renderTimerTool();
     setInterval(alarmTick, 15000);

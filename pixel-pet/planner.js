@@ -346,10 +346,11 @@
 
     const kinds = Object.entries(KINDS);
     const slots = [];
+    const nowH = state.offset === 0 ? new Date().getHours() : -1;
     for (let h = 7; h <= 23; h++) {
       const it = items.find(i => i.hour === h);
       const k = it ? KINDS[it.kind] : null;
-      slots.push(`<div class="pslot${it ? ' filled' : ''}${it && it.done ? ' done' : ''}">
+      slots.push(`<div class="pslot${it ? ' filled' : ''}${it && it.done ? ' done' : ''}${h === nowH ? ' now' : ''}">
         <span class="pslot-h">${String(h).padStart(2, '0')}:00</span>
         <span class="pslot-k">${k ? k.icon + ' ' + k.name : '<span class="muted small">свободно</span>'}</span>
         <div class="pslot-btns">

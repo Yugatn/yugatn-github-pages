@@ -5,22 +5,24 @@
    ================================ */
 
 /* ---------- краешки-ручки у краёв экрана ---------- */
-.edge-tab{position:fixed;top:50%;transform:translateY(-50%);z-index:79;
+.edge-tab{position:fixed;top:50%;transform:translateY(-50%);z-index:91;touch-action:none;
   display:flex;flex-direction:column;align-items:center;gap:7px;
   font-family:inherit;cursor:pointer;padding:13px 5px;
   background:linear-gradient(180deg,#1a1638,#12102e);color:#ffd166;
   border:2px solid #ffd16655;box-shadow:0 4px 18px #0009;
-  transition:transform .15s ease,opacity .25s ease,background .2s}
-.edge-left{left:0;border-left:none;border-radius:0 14px 14px 0;
+  transition:transform .15s ease,opacity .25s ease,background .2s,padding .2s}
+.edge-left{left:max(0px,env(safe-area-inset-left));border-left:none;border-radius:0 14px 14px 0;
   animation:etGlowL 3.2s ease-in-out infinite}
-.edge-right{right:0;border-right:none;border-radius:14px 0 0 14px;
+.edge-right{right:max(0px,env(safe-area-inset-right));border-right:none;border-radius:14px 0 0 14px;
   color:#8fe3ff;border-color:#8fe3ff55;background:linear-gradient(180deg,#141738,#0e1130);
   animation:etGlowR 3.2s ease-in-out .8s infinite}
 .et-ic{font-size:15px;line-height:1}
 .et-tx{writing-mode:vertical-rl;font-size:7px;letter-spacing:2px;color:#cfd6ff}
 .et-arrow{font-size:9px;line-height:1;opacity:.85}
 .edge-tab:active{transform:translateY(-50%) scale(.93)}
-.edge-tab.on{background:linear-gradient(180deg,#2b2350,#221c44)}
+/* открытый ящик: краешек сжимается до тонкой ручки, но остаётся видимым */
+.edge-tab.on{background:linear-gradient(180deg,#2b2350,#221c44);padding:10px 3px;gap:4px}
+.edge-tab.on .et-tx{display:none}
 .edge-tab:focus-visible{outline:2px solid #ffd166;outline-offset:2px}
 @keyframes etGlowL{0%,100%{box-shadow:0 4px 18px #0009}50%{box-shadow:0 0 20px 3px #ffd16644}}
 @keyframes etGlowR{0%,100%{box-shadow:0 4px 18px #0009}50%{box-shadow:0 0 20px 3px #8fe3ff44}}
