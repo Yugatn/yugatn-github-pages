@@ -1299,6 +1299,10 @@ function tick() {
   // самостоятельное поведение и подсказки предметов
   if (window.Life) Life.tick();
 
+  // пассивные эффекты жилища и семьи (ТЗ §18–19)
+  if (window.Housing && Housing.applyTick) Housing.applyTick();
+  if (window.Family && Family.applyTick) Family.applyTick();
+
   // старость и перерождение
   checkOldAge();
 
