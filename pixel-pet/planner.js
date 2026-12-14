@@ -331,6 +331,8 @@
 
   function head(title, sub) {
     return `<div class="cook-head">🗓 ${title} <span class="muted small">${sub}</span>
+      <button class="fit-close" id="plannerTpls" title="Шаблоны дня">🧩</button>
+      <button class="fit-close" id="plannerStats" title="Анализ выполнения">📊</button>
       <button class="fit-close" id="plannerMonth" title="Календарь на месяц">📅</button>
       <button class="fit-close" id="plannerX">✕</button></div>`;
   }
@@ -435,6 +437,10 @@
     if (x) x.onclick = close;
     const mo = el('plannerMonth');
     if (mo) mo.onclick = () => { close(); if (window.Panel) Panel.openCalendar(); };
+    const tp = el('plannerTpls');
+    if (tp) tp.onclick = () => { if (window.PlannerExt) PlannerExt.openTemplates(); };
+    const st = el('plannerStats');
+    if (st) st.onclick = () => { if (window.PlannerExt) PlannerExt.openAnalysis(); };
     body.querySelectorAll('[data-view]').forEach(b => {
       b.onclick = () => { state.view = b.dataset.view; render(); };
     });

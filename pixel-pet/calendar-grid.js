@@ -200,6 +200,8 @@
     }
 
     return `<div class="cook-head">🗓 Планировщик · Сетка <span class="muted small">Google-вид</span>
+        <button class="fit-close" id="plannerTpls" title="Шаблоны дня">🧩</button>
+        <button class="fit-close" id="plannerStats" title="Анализ выполнения">📊</button>
         <button class="fit-close" id="plannerMonth" title="Календарь на месяц">📅</button>
         <button class="fit-close" id="plannerX">✕</button></div>
       ${nav}

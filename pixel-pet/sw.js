@@ -22,6 +22,7 @@ const FILES = [
   './modules/games/checkers/checkers-rules.js', './modules/games/checkers/ai-worker.js',
   './modules/games/color-balls/index.html', './modules/games/color-balls/balls.js', './modules/games/color-balls/balls.css',
   './calendar-grid.js', './calendar-grid.css',
+  './planner-ext.js', './backup.js',
 ];
 
 self.addEventListener('install', e => {

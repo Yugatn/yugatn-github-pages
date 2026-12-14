@@ -298,6 +298,9 @@
           `<span class="prof-chip">${icon(k)} ${Math.round(v)}</span>`).join('') || '<span class="muted small">—</span>'}</div>
         <div class="muted small">${d.period.psych}. ${d.period.task}.</div>
       </div>`;
+
+    // Этап 9: резервная копия данных (backup.js)
+    if (window.Backup) Backup.injectProfileCard(host);
   }
 
   /* ---------- ДЕТСКИЕ ЗНАНИЯ О ВРЕДЕ ---------- */

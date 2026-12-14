@@ -259,7 +259,12 @@
     { id: 'm-days20',  name: 'Неразлучные',  icon: '🌳', desc: '20 дней вместе', coins: 50, goal: 20, metric: 'days' },
     { id: 'm-clean10', name: 'Хозяюшка',     icon: '🧹', desc: '10 уборок', coins: 20, goal: 10, metric: 'cleanups' },
     { id: 'm-work5',   name: 'Трудяга',      icon: '💼', desc: '5 рабочих смен', coins: 30, goal: 5, metric: 'shifts' },
-    { id: 'm-plan7',   name: 'Распорядок',   icon: '🗓', desc: '7 выполненных дел по плану', coins: 20, goal: 7, metric: 'planned' },
+    { id: 'm-plan7',   name: 'Распорядок',  icon: '🗓', desc: '7 выполненных дел по плану', coins: 20, goal: 7, metric: 'planned' },
+    { id: 'm-chess1',  name: 'Дебют',       icon: '♞', desc: 'Первая победа в шахматах', coins: 15, goal: 1, metric: 'chessWins' },
+    { id: 'm-chess5',  name: 'Шахматист',   icon: '♟', desc: '5 побед в шахматах', coins: 35, goal: 5, metric: 'chessWins' },
+    { id: 'm-check5',  name: 'Дамщик',      icon: '⚫', desc: '5 побед в русских шашках', coins: 30, goal: 5, metric: 'checkersWins' },
+    { id: 'm-balls100', name: 'Линейный',   icon: '🟣', desc: '100 очков в «Цветных шариках»', coins: 25, goal: 100, metric: 'ballsBest' },
+    { id: 'm-grid5',   name: 'Планировщик', icon: '📅', desc: '5 дел выполнено по сетке календаря', coins: 20, goal: 5, metric: 'gridDone' },
     { id: 'm-habits3', name: 'Характер',     icon: '🧘', desc: '3 привычки закреплены', coins: 40, goal: 3, metric: 'habits' },
     { id: 'm-pet50',   name: 'Добряк',       icon: '💗', desc: '50 поглаживаний', coins: 25, goal: 50, metric: 'pets' },
     { id: 'm-friend',  name: 'Не один',      icon: '🤝', desc: 'Близкий друг', coins: 20, goal: 1, metric: 'friends' },
@@ -279,6 +284,19 @@
     const days = Math.floor((H().ageHours ? H().ageHours() : 0) / 24);
     const habitsDone = Object.values(pet.habits || {}).filter(v => v >= 40).length;
     const j = ensureJournal(pet);
+    // модульная статистика игр (Этап 9: достижения за модули)
+    const modStats = (key) => {
+      try { return JSON.parse(localStorage.getItem(key)) || {}; }
+      catch (e) { return {}; }
+    };
+    const chess = modStats('tama_mod_chess_stats');
+    const checkers = modStats('tama_mod_checkers_stats');
+    const balls = modStats('tama_mod_balls_stats');
+    let gridDone = 0;
+    try {
+      const cal = JSON.parse(localStorage.getItem('tama_planner_v2')) || {};
+      gridDone = (cal.events || []).filter(e => e.status === 'done').length;
+    } catch (e) { /* noop */ }
     return {
       games: (pet.counters && pet.counters.gamesPlayed) || (pet.gameLog ? pet.gameLog.length : 0),
       skills: Math.round(skillsSum),
@@ -292,6 +310,10 @@
       friends: pet.friendCtx && pet.friendCtx.friend ? 1 : 0,
       family: pet.family ? 1 : 0,
       cooked: pet.cooked || 0,
+      chessWins: chess.wins || 0,
+      checkersWins: checkers.wins || 0,
+      ballsBest: balls.best || 0,
+      gridDone,
     };
   }
 
