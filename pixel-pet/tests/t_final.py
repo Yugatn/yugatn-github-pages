@@ -1,11 +1,9 @@
 # -*- coding: utf-8 -*-
 """Этап 12 — финальная приёмка: десктоп + мобайл, вкладки, инструменты, модули, PWA, ошибки JS."""
-import os, re, sys
+import re, sys
 from playwright.sync_api import sync_playwright
 
-URL = os.environ.get("PP_URL", "http://127.0.0.1:8000/")
-SHOTS = os.environ.get("PP_SHOTS", os.path.join(os.path.dirname(os.path.abspath(__file__)), "shots"))
-os.makedirs(SHOTS, exist_ok=True)
+URL = "http://127.0.0.1:8000/"
 errors = []
 
 def born(page, name):
@@ -118,17 +116,17 @@ def run():
           let keys = [];
           for (let i = 0; i < 6; i++) {
             keys = await caches.keys();
-            if (keys.some(k => k.includes('v9'))) break;
+            if (keys.some(k => k.includes('pixel-pet-v'))) break;
             await new Promise(r => setTimeout(r, 1000));
           }
           return { reg: true, active: !!(reg.active || reg.installing), keys };
         }""")
         assert sw_state.get("reg"), f"SW не зарегистрирован: {sw_state}"
         assert sw_state.get("active"), f"SW не активен: {sw_state}"
-        v9 = [k for k in sw_state.get("keys", []) if "v9" in k]
-        assert v9, f"кэш v9 не найден: {sw_state.get('keys')}"
+        v9 = [k for k in sw_state.get("keys", []) if "pixel-pet-v" in k]
+        assert v9, f"кэш pixel-pet-v* не найден: {sw_state.get('keys')}"
         print(f"H. [мобайл] PWA: SW активен, кэш {v9[0]} ✓")
-        m.screenshot(path=os.path.join(SHOTS, "40-final-mobile.png"), full_page=False)
+        m.screenshot(path="/home/user/shots/40-final-mobile.png", full_page=False)
         m.close()
         browser.close()
 

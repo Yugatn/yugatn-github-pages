@@ -54,8 +54,13 @@
       state.events = raw.events || [];
       state.migrated = !!raw.migrated;
     } catch (e) { state.events = []; state.migrated = false; }
-    // миграция-лайт: поле type (Этап 3) — по умолчанию 'event'
-    state.events.forEach(e => { if (!e.type) e.type = 'event'; });
+    // миграция-лайт: поля type/actionId/params/durationMin (Этапы 3–4)
+    state.events.forEach(e => {
+      if (!e.type) e.type = 'event';
+      if (!e.params) e.params = {};
+      if (e.actionId === undefined) e.actionId = null;
+      if (e.durationMin == null) e.durationMin = Math.max(15, (e.endMin || 0) - (e.startMin || 0)) || 60;
+    });
     syncFromV1();
   }
   function save() {
@@ -365,6 +370,12 @@
       s.classList.toggle('on', s.dataset.color === pickedColor);
     });
     dlg.querySelector('#evDelete').style.display = ev ? '' : 'none';
+    // Этап 4: тип, действие, длительность, параметры
+    dlg.querySelector('#evType').value = e.type || 'event';
+    dlg.querySelector('#evAction').value = e.actionId || '';
+    dlg.querySelector('#evDurMin').value = Math.max(5, (e.endMin - e.startMin) || 60);
+    dlg.querySelector('#evRun').style.display = e.actionId ? '' : 'none';
+    renderParams(dlg, e.actionId || '', e.params || {});
     dlg.classList.add('on');
   }
   function toDateInput(k) {
@@ -389,9 +400,26 @@
     const kinds = (window.Planner && Planner.kinds) || {};
     const kindOpts = Object.entries(kinds)
       .map(([id, k]) => `<option value="${id}">${k.icon} ${k.name}</option>`).join('');
+    const pa = window.PlannerActions;
+    const actOpts = (pa ? pa.CATS : []).map(c => {
+      const opts = pa.list(c.id).map(a => `<option value="${a.id}">${a.icon} ${a.name}</option>`).join('');
+      return opts ? `<optgroup label="${c.icon} ${c.name}">${opts}</optgroup>` : '';
+    }).join('');
     dlg.innerHTML = `
       <div class="cg-dlg-inner">
         <div class="cook-head">📌 Событие <button class="fit-close" id="evClose">✕</button></div>
+        <div class="cg-row2">
+          <div><label class="cg-lbl">Тип</label><select id="evType" class="cg-input">
+            <option value="event">📌 Событие</option>
+            <option value="task">✅ Задача</option>
+            <option value="reminder">🔔 Напоминание</option>
+            <option value="note">📝 Заметка</option>
+          </select></div>
+          <div><label class="cg-lbl">Действие питомца</label><select id="evAction" class="cg-input">
+            <option value="">— без действия —</option>${actOpts}
+          </select></div>
+        </div>
+        <div id="evParams" class="cg-params" style="display:none"></div>
         <label class="cg-lbl">Название</label>
         <input id="evTitle" class="cg-input" maxlength="60" placeholder="Что планируем?">
         <label class="cg-lbl">Описание</label>
@@ -403,6 +431,11 @@
         <div class="cg-row2">
           <div><label class="cg-lbl">Начало</label><input id="evStart" type="time" class="cg-input" step="900"></div>
           <div><label class="cg-lbl">Конец</label><input id="evEnd" type="time" class="cg-input" step="900"></div>
+        </div>
+        <label class="cg-lbl">Продолжительность, мин</label>
+        <div class="cg-durs">
+          <input id="evDurMin" class="cg-input" type="number" min="5" max="720" value="60">
+          ${[5, 10, 15, 30, 45, 60, 90, 120].map(m => `<button class="pill-s" data-dur="${m}">${m >= 60 ? (m / 60) + ' ч' : m + ' мин'}</button>`).join('')}
         </div>
         <div class="cg-row2">
           <div><label class="cg-lbl">Категория</label><select id="evCategory" class="cg-input">${kindOpts}<option value="custom">Другое</option></select></div>
@@ -427,6 +460,7 @@
         </div>
         <div class="cg-dlg-btns">
           <button class="btn-main" id="evSave">💾 Сохранить</button>
+          <button class="btn-ghost" id="evRun" style="display:none">▶ Выполнить</button>
           <button class="btn-ghost" id="evDelete">🗑 Удалить</button>
         </div>
       </div>`;
@@ -451,7 +485,93 @@
       dlg.classList.remove('on');
       Planner.render();
     };
+
+    // ---- Этап 4: действие, длительность, параметры ----
+    function syncEndFromDur() {
+      const start = parseHM(dlg.querySelector('#evStart').value);
+      const dur = Math.max(5, +dlg.querySelector('#evDurMin').value || 60);
+      dlg.querySelector('#evEnd').value = fmtMin(Math.min(start + dur, H1 * 60));
+    }
+    function syncDurFromEnd() {
+      const start = parseHM(dlg.querySelector('#evStart').value);
+      const end = parseHM(dlg.querySelector('#evEnd').value);
+      dlg.querySelector('#evDurMin').value = Math.max(5, end - start);
+    }
+    dlg.querySelector('#evStart').addEventListener('change', syncDurFromEnd);
+    dlg.querySelector('#evEnd').addEventListener('change', syncDurFromEnd);
+    dlg.querySelector('#evDurMin').addEventListener('input', syncEndFromDur);
+    dlg.querySelectorAll('[data-dur]').forEach(b => {
+      b.onclick = () => { dlg.querySelector('#evDurMin').value = b.dataset.dur; syncEndFromDur(); };
+    });
+    dlg.querySelector('#evAction').addEventListener('change', () => {
+      const id = dlg.querySelector('#evAction').value;
+      const a = window.PlannerActions && PlannerActions.get(id);
+      if (a) {
+        const t = dlg.querySelector('#evTitle');
+        if (!t.value.trim()) t.value = a.name;
+        const ic = dlg.querySelector('#evIcon');
+        if (ICONS.includes(a.icon)) ic.value = a.icon;
+        dlg.querySelector('#evDurMin').value = a.def;
+        const catSel = dlg.querySelector('#evCategory');
+        if (a.kind && catSel.querySelector('option[value="' + a.kind + '"]')) catSel.value = a.kind;
+        syncEndFromDur();
+      }
+      dlg.querySelector('#evRun').style.display = id ? '' : 'none';
+      renderParams(dlg, id, {});
+    });
+    dlg.querySelector('#evRun').onclick = () => {
+      const id = dlg.querySelector('#evAction').value;
+      if (!id || !window.PlannerActions) return;
+      const miss = PlannerActions.missingRequires(id);
+      if (miss.length) {
+        const h2 = H();
+        if (h2 && h2.toast) h2.toast('Нужен предмет: ' + miss.map(m => m.label).join(', '));
+        return;
+      }
+      const res = PlannerActions.run(id, readParams(dlg)) || { ok: true };
+      const h2 = H();
+      if (res.ok) {
+        if (h2 && h2.toast) h2.toast('▶ Действие запущено');
+        dlg.classList.remove('on');
+        if (window.Planner) Planner.render();
+      } else if (h2 && h2.toast) h2.toast('Не получилось: ' + (res.why || ''));
+    };
     return dlg;
+  }
+
+  /* ---------- параметры действий (Этап 4, ТЗ §6.3) ---------- */
+  function escAttr(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, c =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  }
+  function renderParams(dlg, actionId, params) {
+    const host = dlg.querySelector('#evParams');
+    const a = window.PlannerActions && PlannerActions.get(actionId);
+    if (!a || !a.params || !a.params.length) {
+      host.innerHTML = '';
+      host.style.display = 'none';
+      return;
+    }
+    host.style.display = '';
+    host.innerHTML = a.params.map(p => {
+      const v = (params && params[p.id]) || '';
+      if (p.type === 'select') {
+        return `<div><label class="cg-lbl">${p.label}</label>
+          <select class="cg-input" data-pid="${p.id}">${p.options.map(o =>
+            `<option${o === v ? ' selected' : ''}>${o}</option>`).join('')}</select></div>`;
+      }
+      const t = p.type === 'number' ? 'number' : p.type === 'time' ? 'time' : 'text';
+      return `<div><label class="cg-lbl">${p.label}</label>
+        <input class="cg-input" data-pid="${p.id}" type="${t}" value="${escAttr(v)}"></div>`;
+    }).join('');
+  }
+  function readParams(dlg) {
+    const out = {};
+    dlg.querySelectorAll('#evParams [data-pid]').forEach(i => {
+      const v = i.value == null ? '' : String(i.value).trim();
+      if (v) out[i.dataset.pid] = v;
+    });
+    return out;
   }
 
   function saveFromDialog(dlg) {
@@ -465,6 +585,9 @@
       desc: dlg.querySelector('#evDesc').value.trim(),
       date: fromDateInput(dlg.querySelector('#evDate').value),
       startMin: clampMin(startMin), endMin: Math.max(endMin, startMin + 15),
+      type: dlg.querySelector('#evType').value,
+      actionId: dlg.querySelector('#evAction').value || null,
+      params: readParams(dlg),
       icon: dlg.querySelector('#evIcon').value,
       category: dlg.querySelector('#evCategory').value,
       priority: dlg.querySelector('#evPriority').value,
@@ -473,6 +596,7 @@
       reminder: dlg.querySelector('#evReminder').checked,
       color: pickedColor,
     };
+    data.durationMin = data.endMin - data.startMin;
     if (editing) {
       Object.assign(editing, data);
     } else {

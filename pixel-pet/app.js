@@ -687,6 +687,9 @@ window.TamaHooks = {
     get cook() { return actCook; },
     get table() { return actTable; },
     get snack() { return actSnack; },
+    get pet() { return actPet; },
+    get meditate() { return actMeditate; },
+    get sleepToggle() { return actSleepToggle; },
     get yawn() { return actYawn; },
   },
 };
