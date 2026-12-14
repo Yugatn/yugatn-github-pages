@@ -51,7 +51,7 @@
 
   /* ---------- ХРАНИЛИЩЕ ---------- */
   // план: { 'YYYY-M-D': { часы: 24 записи [{kind, done}] } }
-  const state = { plan: {}, view: 'day', offset: 0, timer: null, timers: [] };
+  const state = { plan: {}, view: 'day', tab: 'cal', offset: 0, timer: null, timers: [] };
 
   function todayKey(d = new Date()) {
     return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
@@ -302,6 +302,7 @@
     el('plannerOverlay').classList.add('on');
     const bd = el('pdBackdrop'); if (bd) bd.classList.add('on');
     const e = el('edgeRight'); if (e) e.classList.add('on');
+    document.body.classList.add('planner-docked'); // док-режим на широких экранах (CSS)
     seed(7);
     render();
   }
@@ -310,6 +311,7 @@
     el('plannerOverlay').classList.remove('on');
     const bd = el('pdBackdrop'); if (bd) bd.classList.remove('on');
     const e = el('edgeRight'); if (e) e.classList.remove('on');
+    document.body.classList.remove('planner-docked');
   }
 
   function render() {
@@ -317,16 +319,114 @@
     if (!body) return;
     const pet = H().getPet();
 
-    if (state.view === 'day') body.innerHTML = renderDayView();
-    else if (state.view === '3') body.innerHTML = render3View();
-    else if (state.view === 'grid') {
-      // Google-сетка (Этап 7): модуль calendar-grid.js
-      body.innerHTML = window.CalendarGrid ? CalendarGrid.renderBody() : '<div class="muted">Модуль сетки не загружен</div>';
-      if (window.CalendarGrid) CalendarGrid.bindBody();
-    }
-    else body.innerHTML = renderWeekView();
+    let inner = tabsBar();
+    if (state.tab === 'cal') {
+      if (state.view === 'day') inner += renderDayView();
+      else if (state.view === '3') inner += render3View();
+      else if (state.view === 'grid') {
+        // Google-сетка (Этап 7): модуль calendar-grid.js
+        inner += window.CalendarGrid ? CalendarGrid.renderBody() : '<div class="muted">Модуль сетки не загружен</div>';
+      } else inner += renderWeekView();
+    } else if (state.tab === 'tasks') inner += renderTasksTab();
+    else if (state.tab === 'notes') inner += renderNotesTab();
+    else inner += renderStatsTab();
+    body.innerHTML = inner;
 
+    if (state.tab === 'cal' && state.view === 'grid' && window.CalendarGrid) CalendarGrid.bindBody();
     bindView();
+  }
+
+  /* ---------- вкладки панели (Этап 3) ---------- */
+  function tabsBar() {
+    const t = (id, ic, nm) =>
+      `<button class="ptab${state.tab === id ? ' on' : ''}" data-ptab="${id}">${ic} ${nm}</button>`;
+    // на вкладке «Календарь» закрытие живёт в шапке вида — без дубля id
+    const close = state.tab === 'cal' ? '' : '<button class="fit-close" id="plannerX">✕</button>';
+    return `<div class="ptabs">
+      ${t('cal', '📅', 'Календарь')}${t('tasks', '✅', 'Задачи')}${t('notes', '📝', 'Заметки')}${t('stats', '📊', 'Статистика')}
+      <button class="pmini padd" id="pAdd" title="Новое событие">＋</button>${close}
+    </div>`;
+  }
+
+  const STATUS_LABEL = {
+    planned: 'запланирована', doing: 'выполняется', done: 'выполнена',
+    postponed: 'перенесена', cancelled: 'отменена',
+  };
+  function fmtHM(m) {
+    return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, c =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  }
+
+  function taskRow(e, todayK) {
+    return `<div class="ptask-row st-${e.status}">
+      <span class="pt-ic">${e.icon}</span>
+      <div class="pt-meta">
+        <b>${esc(e.title)}</b>
+        <div class="muted small">${e.date === todayK ? 'сегодня' : e.date} · ${fmtHM(e.startMin)}–${fmtHM(e.endMin)} · ${STATUS_LABEL[e.status] || e.status}</div>
+      </div>
+      <div class="pt-btns">
+        ${e.status !== 'done'
+          ? `<button class="pmini ok" data-task-done="${e.id}" title="Выполнено">✓</button>`
+          : `<button class="pmini" data-task-undo="${e.id}" title="Вернуть">↺</button>`}
+        <button class="pmini" data-task-edit="${e.id}" title="Изменить">✎</button>
+        <button class="pmini del" data-task-cancel="${e.id}" title="Отменить">✕</button>
+      </div>
+    </div>`;
+  }
+
+  function renderTasksTab() {
+    const g = window.CalendarGrid;
+    const todayK = todayKey();
+    const list = g ? g.state.events.filter(e => (e.type || 'event') !== 'note' && e.status !== 'cancelled') : [];
+    const overdue = list.filter(e => e.date < todayK && e.status !== 'done');
+    const today = list.filter(e => e.date === todayK);
+    const soon = list.filter(e => e.date > todayK)
+      .sort((a, b) => (a.date + a.startMin) < (b.date + b.startMin) ? -1 : 1).slice(0, 12);
+    const sec = (title, arr) => arr.length
+      ? `<div class="ptask-sec">${title}</div>${arr.map(e => taskRow(e, todayK)).join('')}`
+      : '';
+    return `${head('Задачи', 'просроченные · сегодня · ближайшие')}
+      <div class="ptask-list">
+        ${sec('⏰ Просроченные', overdue)}
+        ${sec('☀️ Сегодня', today)}
+        ${sec('📅 Ближайшие', soon)}
+        ${(!overdue.length && !today.length && !soon.length)
+          ? '<div class="muted small">Задач пока нет. Нажмите «＋» и назначьте дело питомцу.</div>' : ''}
+      </div>
+      <div class="muted small">✓ — отметить выполненной, ✎ — изменить, ✕ — отменить (задача остаётся в истории).</div>`;
+  }
+
+  function renderNotesTab() {
+    const g = window.CalendarGrid;
+    const notes = g ? g.state.events.filter(e => (e.type || '') === 'note') : [];
+    return `${head('Заметки', 'без привязки ко времени')}
+      <div class="pnote-add">
+        <input class="tool-in" id="pnTitle" maxlength="60" placeholder="Новая заметка…">
+        <button class="btn primary" id="pnAdd">Добавить</button>
+      </div>
+      ${notes.length
+        ? notes.map(n => `<div class="pnote-row"><span>📝</span><div class="grow">${esc(n.title)}</div>
+            <button class="pmini del" data-note-del="${n.id}" title="Удалить">✕</button></div>`).join('')
+        : '<div class="muted small">Заметок пока нет — они помогают не забывать мелочи.</div>'}`;
+  }
+
+  function renderStatsTab() {
+    const c = completion(0);
+    const ws = weekStats();
+    const an = (window.PlannerExt && PlannerExt.analysis) ? PlannerExt.analysis() : null;
+    return `${head('Статистика', 'план и факт')}
+      <div class="pstats">
+        <div class="ps-row"><span>Сегодня</span><b>${c.done}/${c.total} (${c.pct}%)</b></div>
+        <div class="pbar"><b style="width:${c.pct}%"></b></div>
+        <div class="ps-row"><span>Неделя</span><b>${ws.done}/${ws.total} (${ws.pct}%)</b></div>
+        <div class="pbar"><b style="width:${ws.pct}%"></b></div>
+        ${an ? `<div class="ps-row"><span>Серия дней ≥60%</span><b>${an.streak}</b></div>
+        <div class="ps-row"><span>Лучший день</span><b>${an.best}</b></div>` : ''}
+      </div>
+      <div class="muted small">Детальная аналитика план/факт по категориям — на Этапе 8. 📊 в шапке открывает анализ недели.</div>`;
   }
 
   function head(title, sub) {
@@ -389,41 +489,58 @@
   }
 
   function render3View() {
-    const rows = [0, 1, 2].map(off => {
+    const rows = [0, 1, 2].map(i => {
+      const off = state.offset + i;
       const d = dayDate(off);
       const items = itemsFor(off);
       const c = completion(off);
       const list = items.length
-        ? items.map(i => `<span class="chip-d${i.done ? ' done' : ''}" data-jump="${off}:${i.hour}">
-            ${KINDS[i.kind].icon}<b>${String(i.hour).padStart(2, '0')}</b></span>`).join('')
+        ? items.map(it => `<span class="chip-d${it.done ? ' done' : ''}" data-jump="${off}:${it.hour}">
+            ${KINDS[it.kind].icon}<b>${String(it.hour).padStart(2, '0')}</b></span>`).join('')
         : '<span class="muted small">не спланировано</span>';
+      const label = off === 0 ? 'сегодня' : off === 1 ? 'завтра' : off === -1 ? 'вчера'
+        : d.getDate() + '.' + (d.getMonth() + 1);
       return `<div class="p3row">
         <div class="p3head">
-          <span>${off === 0 ? 'сегодня' : off === 1 ? 'завтра' : 'послезавтра'}</span>
+          <span>${label}</span>
           <span class="muted small">${d.getDate()}.${d.getMonth() + 1} · ${c.done}/${c.total}</span>
         </div>
         <div class="p3list">${list}</div>
         <div class="pbar"><b style="width:${c.pct}%"></b></div>
       </div>`;
     });
-    return `${head('Три дня', 'обзор')}${viewsBar()}<div class="p3wrap">${rows.join('')}</div>`;
+    return `${head('Три дня', 'обзор')}${viewsBar()}
+      <div class="pnav">
+        <button class="pmini" id="pPrev">←</button>
+        <button class="pmini" id="pToday">сегодня</button>
+        <button class="pmini" id="pNext">→</button>
+      </div>
+      <div class="p3wrap">${rows.join('')}</div>`;
   }
 
   function renderWeekView() {
-    const ws = weekStats();
     const days = [];
+    let wTotal = 0, wDone = 0;
     for (let i = 0; i < 7; i++) {
-      const d = dayDate(i);
-      const c = completion(i);
+      const off = state.offset + i;
+      const d = dayDate(off);
+      const c = completion(off);
+      wTotal += c.total; wDone += c.done;
       const names = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
-      days.push(`<div class="pweek-day${i === 0 ? ' today' : ''}" data-jump="${i}:0">
+      days.push(`<div class="pweek-day${off === 0 ? ' today' : ''}" data-jump="${off}:0">
         <div class="pwd-nm">${names[d.getDay()]}</div>
         <div class="pwd-num">${d.getDate()}</div>
         <div class="pwd-bar"><b style="height:${Math.max(6, c.pct)}%"></b></div>
         <div class="pwd-pct">${c.total ? c.pct + '%' : '—'}</div>
       </div>`);
     }
+    const ws = { total: wTotal, done: wDone, pct: wTotal ? Math.round(wDone / wTotal * 100) : 0 };
     return `${head('Неделя', `выполнено ${ws.done}/${ws.total}`)}${viewsBar()}
+      <div class="pnav">
+        <button class="pmini" id="pPrev">←</button>
+        <button class="pmini" id="pToday">сегодня</button>
+        <button class="pmini" id="pNext">→</button>
+      </div>
       <div class="pweek">${days.join('')}</div>
       <div class="pbar"><b style="width:${ws.pct}%"></b></div>
       <div class="muted small">${ws.pct >= 70 ? 'Отличная неделя — дисциплина растёт 📈'
@@ -476,6 +593,48 @@
     if (tim) tim.onclick = () => { openTimer('study', 15); H().toast('Таймер 15 минут запущен ⏱'); };
     body.querySelectorAll('[data-timer]').forEach(b => {
       b.onclick = () => { openTimer(b.dataset.timer); close(); };
+    });
+
+    // ---- вкладки панели и действия списков (Этап 3) ----
+    body.querySelectorAll('[data-ptab]').forEach(b => {
+      b.onclick = () => { state.tab = b.dataset.ptab; render(); };
+    });
+    const pAdd = el('pAdd');
+    if (pAdd) pAdd.onclick = () => {
+      state.tab = 'cal';
+      const now = new Date();
+      const start = Math.min(22 * 60, (now.getHours() + 1) * 60);
+      render();
+      if (window.CalendarGrid) CalendarGrid.openEditor(null, todayKey(), start);
+    };
+    body.querySelectorAll('[data-task-done]').forEach(b => {
+      b.onclick = () => { if (window.CalendarGrid) CalendarGrid.setStatus(b.dataset.taskDone, 'done'); };
+    });
+    body.querySelectorAll('[data-task-undo]').forEach(b => {
+      b.onclick = () => { if (window.CalendarGrid) CalendarGrid.setStatus(b.dataset.taskUndo, 'planned'); };
+    });
+    body.querySelectorAll('[data-task-cancel]').forEach(b => {
+      b.onclick = () => { if (window.CalendarGrid) CalendarGrid.setStatus(b.dataset.taskCancel, 'cancelled'); };
+    });
+    body.querySelectorAll('[data-task-edit]').forEach(b => {
+      b.onclick = () => {
+        const g = window.CalendarGrid;
+        const ev = g && g.state.events.find(x => x.id === b.dataset.taskEdit);
+        if (ev) g.openEditor(ev);
+      };
+    });
+    const pnAdd = el('pnAdd');
+    const pnTitle = el('pnTitle');
+    const addNote = () => {
+      const v = pnTitle ? pnTitle.value : '';
+      if (!v.trim()) return;
+      if (window.CalendarGrid) CalendarGrid.createNote(v);
+      H().beep(660, .05);
+    };
+    if (pnAdd) pnAdd.onclick = addNote;
+    if (pnTitle) pnTitle.onkeydown = e => { if (e.key === 'Enter') addNote(); };
+    body.querySelectorAll('[data-note-del]').forEach(b => {
+      b.onclick = () => { if (window.CalendarGrid) CalendarGrid.removeEvent(b.dataset.noteDel); };
     });
   }
 

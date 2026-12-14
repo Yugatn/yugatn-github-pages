@@ -73,6 +73,12 @@
 .da-pop-box{width:min(320px,92%);background:#12183a;border:2px solid #33406e;border-radius:14px;padding:14px}
 .da-pop-q{font-size:9px;color:#fff;line-height:1.7;margin-bottom:10px}
 
+/* случайная мечта: заставка перед игрой (меню выбора убрано) */
+.da-splash{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px 12px;text-align:center}
+.da-splash-ic{font-size:44px;animation:daFloat 1.2s ease-in-out infinite}
+@keyframes daFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.da-back.da-end{flex:none;padding:6px 9px}
+
 @media (min-width:560px){
   .da-menu{grid-template-columns:repeat(3,1fr)}
 }

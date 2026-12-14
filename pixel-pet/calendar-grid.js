@@ -54,6 +54,8 @@
       state.events = raw.events || [];
       state.migrated = !!raw.migrated;
     } catch (e) { state.events = []; state.migrated = false; }
+    // миграция-лайт: поле type (Этап 3) — по умолчанию 'event'
+    state.events.forEach(e => { if (!e.type) e.type = 'event'; });
     syncFromV1();
   }
   function save() {
@@ -173,7 +175,7 @@
     const nowTop = ((nowMin - H0 * 60) / 60) * SLOT;
 
     const cols = days.map((d, di) => {
-      const evs = eventsFor(d);
+      const evs = eventsFor(d).filter(e => (e.type || 'event') !== 'note'); // заметки не на сетке
       const cards = evs.map(ev => {
         const top = Math.max(0, (ev.startMin - H0 * 60) / 60 * SLOT);
         const h = Math.max(22, (ev.endMin - ev.startMin) / 60 * SLOT);
@@ -474,7 +476,7 @@
     if (editing) {
       Object.assign(editing, data);
     } else {
-      const ev = Object.assign({ id: 'ev-' + Date.now() + '-' + Math.floor(Math.random() * 999) }, data);
+      const ev = Object.assign({ id: 'ev-' + Date.now() + '-' + Math.floor(Math.random() * 999), type: 'event' }, data);
       state.events.push(ev);
       editing = ev;
     }
@@ -500,10 +502,44 @@
     if (h.renderAll) h.renderAll();
   }
 
+  /* ---------- заметки и статусы (Этап 3, API панели) ---------- */
+  function createNote(title) {
+    const t = String(title || '').trim();
+    if (!t) return null;
+    const ev = {
+      id: 'n-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+      type: 'note', title: t, icon: '📝', desc: '', date: key(todayNoon()),
+      startMin: 0, endMin: 0, category: 'free', priority: 'normal', status: 'planned',
+      reminder: false, repeat: 'none', color: '#ffe08a', source: 'custom',
+    };
+    state.events.push(ev);
+    save();
+    if (window.Planner) Planner.render();
+    return ev;
+  }
+
+  function removeEvent(id) {
+    const ev = state.events.find(x => x.id === id);
+    if (!ev) return;
+    syncV1(ev, true);
+    state.events = state.events.filter(x => x.id !== id);
+    save();
+    if (window.Planner) Planner.render();
+  }
+
+  function setStatus(id, status) {
+    const ev = state.events.find(x => x.id === id);
+    if (!ev) return;
+    ev.status = status;
+    save();
+    if (status === 'done') rewardDone(ev);
+    if (window.Planner) Planner.render();
+  }
+
   /* ---------- публичное API ---------- */
   window.CalendarGrid = {
     state, load, save, renderBody, bindBody, openEditor,
-    eventsFor,
+    eventsFor, createNote, removeEvent, setStatus,
     // для тестов
     _internal: { syncFromV1, syncV1 },
   };

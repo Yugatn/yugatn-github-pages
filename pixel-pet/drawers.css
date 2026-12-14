@@ -50,3 +50,50 @@ body:has(.overlay.on) .edge-tab{opacity:0;pointer-events:none}
 .pdrawer #plannerMonth{margin-left:auto}
 .pdrawer .fit-close{background:#1d1a3a;border:2px solid #3a3468;color:#dfe4ff}
 .pdrawer .fit-close:active{background:#2b2350}
+
+/* ---- Планировщик: док-режим и вкладки (Этап 3) ---- */
+@media (min-width: 1100px) {
+  .wrap { transition: margin-right 0.25s ease; }
+  body.planner-docked #app .wrap { margin-right: min(380px, 92vw); }
+  body.planner-docked .pd-backdrop { display: none; }
+  body.planner-docked .pdrawer { box-shadow: -10px 0 28px rgba(0, 0, 0, 0.4); }
+}
+.ptabs {
+  position: sticky; top: 0; z-index: 3;
+  display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+  padding: 8px 2px; margin-bottom: 6px;
+  background: inherit;
+}
+.ptab {
+  border: 1px solid var(--line, #d8d4ec);
+  background: #fff; color: var(--ink-2, #5b5678);
+  border-radius: 999px; padding: 6px 10px;
+  font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.ptab.on { background: var(--brand, #6c5ce7); border-color: var(--brand, #6c5ce7); color: #fff; }
+.ptabs .padd { margin-left: auto; font-size: 14px; padding: 4px 10px; }
+.ptask-sec { font-size: 11px; font-weight: 800; color: var(--ink-2, #5b5678); margin: 10px 0 4px; }
+.ptask-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px; margin: 4px 0;
+  border: 1px solid var(--line, #d8d4ec); border-radius: 12px;
+  background: #fff;
+}
+.ptask-row.st-done { opacity: 0.6; }
+.ptask-row.st-done b { text-decoration: line-through; }
+.ptask-row.st-postponed { border-left: 4px solid #f5a623; }
+.ptask-row.st-cancelled { opacity: 0.4; }
+.pt-ic { font-size: 18px; flex: none; }
+.pt-meta { flex: 1 1 auto; min-width: 0; }
+.pt-btns { display: flex; gap: 4px; flex: none; }
+.pnote-add { display: flex; gap: 6px; margin: 8px 0; }
+.pnote-add .tool-in { flex: 1 1 auto; min-width: 0; }
+.pnote-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px; margin: 4px 0;
+  border: 1px dashed var(--line, #d8d4ec); border-radius: 12px;
+  background: #fff;
+}
+.pnote-row .grow { flex: 1 1 auto; min-width: 0; word-break: break-word; }
+.pstats { padding: 4px 2px; }
+.ps-row { display: flex; justify-content: space-between; margin: 10px 0 2px; font-size: 13px; }

@@ -15,11 +15,18 @@
 
   function body() { return el('daBody'); }
   function backBtn(label) {
-    return `<button class="da-back" id="daBack">← ${label || 'В меню'}</button>`;
+    return `<button class="da-back" id="daBack">🎲 ${label || 'Другая мечта'}</button>` +
+      `<button class="da-back da-end" id="daEndSleep" title="Завершить сон">😴</button>`;
+  }
+  function endSleepNow() {
+    runCleanup();
+    if (window.SleepRitual) SleepRitual.close();
   }
   function bindBack(fn) {
     const b = el('daBack');
     if (b) b.onclick = fn || open;
+    const e2 = el('daEndSleep');
+    if (e2) e2.onclick = endSleepNow;
   }
 
   /* ================= НАГРАДЫ ================= */
@@ -38,7 +45,7 @@
     H().renderAll();
   }
 
-  /* ================= МЕНЮ ================= */
+  /* ================= СЛУЧАЙНАЯ МЕЧТА (без меню выбора) ================= */
   const GAMES = [
     { id: 'math', ic: '➗', nm: 'Математика', ds: 'примеры и числа во сне' },
     { id: 'riddles', ic: '🧩', nm: 'Загадки', ds: 'на сообразительность' },
@@ -48,36 +55,36 @@
     { id: 'run', ic: '🏃', nm: 'Забег', ds: 'быстрый сон-раннер' },
     { id: 'tetris', ic: '🟥', nm: 'Тетрис', ds: 'собирай линии' },
   ];
+  let lastGameId = null;
+
+  function pickRandomGame() {
+    const pool = GAMES.filter(g => g.id !== lastGameId);
+    const list = pool.length ? pool : GAMES;
+    return list[Math.floor(Math.random() * list.length)];
+  }
 
   function open() {
     runCleanup();
     const b = body();
     if (!b) return;
+    // меню выбора убрано (ТЗ-пожелание): снится случайная игра
+    const g = pickRandomGame();
     b.innerHTML = `
-      <div class="da-head">
-        <div>
-          <div class="da-title">🌌 Мир сна</div>
-          <div class="da-sub">выбирай приключение — во сне всё возможно</div>
-        </div>
+      <div class="da-splash">
+        <div class="da-splash-ic">${g.ic}</div>
+        <div class="da-title">🌌 Мир сна</div>
+        <div class="da-sub">снится случайная мечта — <b>${g.nm}</b></div>
         <button class="da-exit" id="daExit">😴 Завершить сон</button>
-      </div>
-      <div class="da-menu">
-        ${GAMES.map(g => `
-          <button class="da-card" data-game="${g.id}">
-            <span class="ic">${g.ic}</span>
-            <span class="nm">${g.nm}</span>
-            <span class="ds">${g.ds}</span>
-          </button>`).join('')}
       </div>`;
     const ex = el('daExit');
-    if (ex) ex.onclick = () => { runCleanup(); if (window.SleepRitual) SleepRitual.close(); };
-    b.querySelectorAll('[data-game]').forEach(btn => {
-      btn.onclick = () => start(btn.dataset.game);
-    });
+    if (ex) ex.onclick = endSleepNow;
+    const t = setTimeout(() => start(g.id), 650);
+    onCleanup(() => clearTimeout(t));
   }
 
   function start(id) {
     runCleanup();
+    lastGameId = id;
     if (id === 'math') startQuiz(makeMathQuiz());
     else if (id === 'riddles') startQuiz(makeRiddleQuiz());
     else if (id === 'creative') startQuiz(makeCreativeQuiz());
@@ -150,10 +157,11 @@
           <div class="line">очков · ${pct}%</div>
           <div class="line">+${res.coins}◉ · +${res.xp} опыта</div>
           <div class="hint">${cfg.endHint || 'Сон становится ярче, когда разумаешь во сне.'}</div>
-          ${backBtn('В меню')}
+          ${backBtn('Ещё мечта')}
         </div>`;
       const backs = b.querySelectorAll('#daBack');
       backs.forEach(x => x.onclick = open);
+      b.querySelectorAll('#daEndSleep').forEach(x => x.onclick = endSleepNow);
       if (H()) { H().melody([523, 659, 784, 1046]); }
     }
 
