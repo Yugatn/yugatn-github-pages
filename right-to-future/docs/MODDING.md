@@ -57,8 +57,15 @@ RTF.travel.registerNode({ id: 'nodeB', title: 'Город Б' });
 ## Сюжет, теория, задания (v2.0)
 Тексты и данные лежат отдельно от кода: `js/content/story-data.js`, `theory-data.js`, `quest-data.js`. Формат полей и точки расширения — в `docs/ARCHITECTURE.md`.
 
+## Руководство для педагога
+После правки текстов сюжета, приёмов давления или теории запустите `node tools/make-teacher-guide.js` — `teacher.html` пересоберётся (его проверяет `tools/check.sh`).
+
 ## Новые поля сюжета (v2.2)
 В `story-extra.js` для главы задаются `inner` (внутренний голос) и `reflect` (вопрос для размышления, заканчивается «?»). Те же поля можно писать прямо в `story-data.js`.
+
+## Музыка (v2.2)
+- Новое настроение: добавьте запись в `MOODS` (`js/audio/music-engine.js`: `bpm`, `root` — полутонов от до, `scale`, `prog` — пары «смещение аккорда, тип», слои) и условие в `pick()` (`js/systems/music.js`).
+- Проверка без колонок: в консоли `RTFMusic.render('day', 20).then(r => console.log(r.left.length))`.
 
 ## Настройки и повторение (v2.2)
 - Новая настройка: добавьте ключ в `cfg` и `NAMES` в `js/systems/settings.js`, а стиль — как `body.pref-<ключ>` в `css/game.css` (и при необходимости в `minigames/shared/mg.css`).
