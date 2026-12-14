@@ -66,10 +66,11 @@
       function breath() {
         box.replaceChildren(); var total = 4, orb = h('div', 'orb'), lab = h('p', 'orbtxt', 'Приготовься…'), prog = h('p', 'muted', ''), t0 = Date.now() + 1200;
         box.append(h('h3', null, '🫁 Дыхание 4–6'), h('p', 'muted', 'Следи за кругом: он растёт — вдох носом на 4, уменьшается — медленный выдох на 6. Плечи расслаблены.'), orb, lab, prog);
-        var fin = h('button', 'primary', 'Закончить'); fin.hidden = true; box.append(fin); var cycles = 0;
+        var fin = h('button', 'primary', 'Закончить'); fin.hidden = true; box.append(fin); var cycles = 0, lastSide = '';
         timer = setInterval(function () {
           var t = (Date.now() - t0) / 1000; if (t < 0) return; var c = Math.floor(t / 10), ph = t % 10;
           orb.style.animationPlayState = 'running'; orb.className = 'orb go';
+          var side = ph < 4 ? 'inhale' : 'exhale'; if (side !== lastSide) { lastSide = side; if (RTF.sound) RTF.sound.cue(side); }
           lab.textContent = ph < 4 ? 'Вдох… ' + Math.ceil(4 - ph) : 'Выдох… ' + Math.ceil(10 - ph); cycles = c; prog.textContent = 'Круг ' + Math.min(total, c + 1) + ' из ' + total;
           if (c >= 1) fin.hidden = false; if (c >= total) { fin.onclick(); }
         }, 100);

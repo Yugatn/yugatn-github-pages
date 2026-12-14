@@ -14,9 +14,10 @@
   var NAMES = {
     calm: ['🌿 Спокойный режим', 'Без дождя, снега, листопада и анимаций интерфейса. Подходит, если движение утомляет или мешает читать.'],
     big: ['🔠 Крупный текст', 'Увеличивает шрифт в окнах, журнале и статьях.'],
-    contrast: ['◐ Высокий контраст', 'Светлее текст и чётче границы.']
+    contrast: ['◐ Высокий контраст', 'Светлее текст и чётче границы.'],
+    sound: ['🔔 Мягкие звуки', 'Короткие сигналы за успехи и звуковая подсказка в дыхательной паузе (вдох — звук растёт, выдох — опускается). Выключено по умолчанию.']
   };
-  var cfg = { calm: false, big: false, contrast: false };
+  var cfg = { calm: false, big: false, contrast: false, sound: false };
   try { cfg.calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
   try { var raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (raw && typeof raw === 'object') Object.keys(cfg).forEach(function (k) { if (typeof raw[k] === 'boolean') cfg[k] = raw[k]; }); } catch (e) {}
 
@@ -59,11 +60,27 @@
   RTF.registerSystem('settings', st);
   apply(); document.addEventListener('DOMContentLoaded', apply); RTF.events.on('boot', apply);
 
+  /* Приветствие при первом запуске: цель игры, что можно настроить, где помощь. Показывается один раз. */
+  RTF.events.on('boot', function () {
+    setTimeout(function () {
+      try {
+        var j = RTF.save.data.journal; if (!j || j.seen.welcome || !RTF.ui || RTF.save.data.unlocked > 0 || RTF.S.n > 0) return;
+        var prev = RTF.ui.last, S = RTF.S, state = S.state;
+        function back() { j.seen.welcome = 1; RTF.save.persist(); S.state = state; if (prev) RTF.ui.show.apply(null, prev); else RTF.ui.hide(); }
+        RTF.ui.show('Добро пожаловать', [
+          'Это игра о выборах: в каждой из 17 глав тебя ждёт ситуация, где можно сказать «нет», предложить своё или попросить о поддержке. Правильной «одной кнопки» нет — игра показывает, к чему ведёт каждый выбор.',
+          '🫁 Если станет напряжённо — открой «Паузу». 📖 В «Журнале» — задания, теория, повторение и настройки (спокойный режим, крупный текст, звук).',
+          'Игра — учебная и не заменяет помощь специалиста. Если тебе тяжело, расскажи близкому взрослому. Телефон доверия: 8-800-2000-122 (бесплатно), экстренные службы: 112.'
+        ], [['Понятно, играть', back], ['⚙ Настройки', function () { back(); setTimeout(function () { if (RTF.journal) RTF.journal.open('settings'); }, 0); }]], { noRemember: true });
+      } catch (e) { RTF.log && RTF.log.error && RTF.log.error('welcome', e); }
+    }, 0);
+  });
+
   if (RTF.journal) RTF.journal.addTab('settings', '⚙ Настройки', function (box) {
     box.append(h('p', 'muted', 'Настройки комфорта хранятся в этом браузере и не влияют на прогресс.'));
     Object.keys(NAMES).forEach(function (k) {
       var c = h('div', 'jcard'), lab = h('label', 'setrow'), cb = h('input'); cb.type = 'checkbox'; cb.checked = st.get(k);
-      cb.onchange = function () { st.set(k, cb.checked); };
+      cb.onchange = function () { st.set(k, cb.checked); if (k === 'sound' && cb.checked && RTF.sound) RTF.sound.play('good'); };
       var t = h('span'); t.append(h('b', null, NAMES[k][0])); t.append(h('small', 'muted', NAMES[k][1])); lab.append(cb, t); c.append(lab); box.append(c);
     });
     var rc = h('div', 'jcard'); rc.append(h('b', null, '📄 Мой путь — текстовый отчёт'));
