@@ -16,7 +16,7 @@
 
   /* ---------- правила игры (общий API для модулей контента) ---------- */
   E.limitLife = function () {
-    var l = S.life; ['focus', 'education', 'support', 'risk', 'reputation', 'rank', 'quality', 'fitness', 'dna', 'brain', 'repro'].forEach(function (k) { if (l[k] != null) l[k] = clamp(l[k], 0, 100); });
+    var l = S.life; ['focus', 'education', 'support', 'risk', 'reputation', 'rank', 'quality', 'fitness', 'dna', 'brain', 'repro', 'stress'].forEach(function (k) { if (l[k] != null) l[k] = clamp(l[k], 0, 100); });
     if (l.brainCap != null) { l.brainCap = clamp(l.brainCap, 20, 100); if (l.brain > l.brainCap) l.brain = l.brainCap; }
     l.karma = clamp(l.karma, -100, 100);
   };
@@ -90,7 +90,7 @@
     RTF.events.emit('level:load', lv);
     S.state = S.life.orc ? 'orc' : 'intro'; ui.hud();
     if (opts.spawnAt) { RTF.Street.placeAt(opts.spawnAt); S.state = 'playing'; ui.hide(); ui.msg(opts.message || 'Ты вернулся в город.'); return; }
-    if (S.life.orc) { ui.show('Враждебный орк', 'Текущая траектория завершена. Можно только ругаться или смотреть телевизор.', [['Ругаться', orcSwear], ['Смотреть телевизор', orcTV]]); return; }
+    if (S.life.orc) { ui.show('Враждебный орк', 'Текущая траектория остановилась. Можно ругаться, смотреть телевизор — или попросить о помощи: путь назад существует.', [['Ругаться', orcSwear], ['Смотреть телевизор', orcTV], ['Попросить о помощи', orcHelp]]); return; }
     var extra = (lv.introExtra ? lv.introExtra() : '') + (RTF.health ? RTF.health.introNote(lv) : '');
     var card = RTF.story && RTF.story.intro ? RTF.safe('story.intro', function () { return RTF.story.intro(lv, extra); }) : null;
     var acts = [['Начать миссию', function () { E.resume(); if (lv.startEvent) RTF.Street.eventDialog(); }], ['👕 Внешность', function () { RTF.appearance.open(); }]];
@@ -128,10 +128,16 @@
     var l = S.life; if (l.orc) return;
     l.dna = 0; l.brain = 0; l.orc = true; l.quality = 0; l.focus = 0; l.education = 0; l.support = 0; l.risk = 100; l.reputation = 0; l.rank = 0; l.karma = -100; l.job = ''; l.earned = 0; S.p.hp = 10; S.orcMode = true;
     RTF.save.data.life = Object.assign({}, l); RTF.save.persist(); ui.hud(); S.state = 'orc'; RTF.input.clearAll();
-    ui.show('Враждебный орк', 'Целостность ДНК достигла нуля. В рамках фантастического игрового сценария герой превратился во враждебного орка с минимальным здоровьем. Продолжение обычной жизни заблокировано. Остаются только два действия: ругаться или смотреть телевизор.', [['Ругаться', orcSwear], ['Смотреть телевизор', orcTV]]);
+    ui.show('Враждебный орк', 'Целостность ДНК достигла нуля. В рамках фантастического игрового сценария герой превратился во враждебного орка с минимальным здоровьем. Продолжение обычной жизни заблокировано. Остаются только два действия: ругаться или смотреть телевизор.', [['Ругаться', orcSwear], ['Смотреть телевизор', orcTV], ['Попросить о помощи', orcHelp]]);
   };
-  function orcSwear() { S.state = 'orc'; var l = S.life; l.reputation = clamp(l.reputation - 1, 0, 100); l.karma = clamp(l.karma - 1, -100, 100); RTF.save.data.life = Object.assign({}, l); RTF.save.persist(); ui.show('Орк ругается', 'Орк кричит ругательства и не способен вернуться к прежней жизненной траектории.', [['Ругаться ещё', orcSwear], ['Смотреть телевизор', orcTV]]); }
-  function orcTV() { S.state = 'orc'; S.life.orcTv++; RTF.save.data.life = Object.assign({}, S.life); RTF.save.persist(); ui.show('Телевизор', 'Орк садится перед телевизором. Он может смотреть передачи, но не способен продолжать учёбу, работу или социальное развитие.', [['Ругаться', orcSwear], ['Смотреть телевизор ещё', orcTV]]); }
+  /* Путь назад: просьба о помощи возвращает герою человеческий облик. Цена высока (максимум мозга не восстанавливается), но выход есть. */
+  function orcHelp() {
+    var l = S.life; l.orc = false; S.orcMode = false; l.dna = 35; l.brain = Math.min(30, l.brainCap == null ? 100 : l.brainCap); l.focus = 30; l.support = 30; l.quality = 30; l.risk = 60; l.karma = Math.max(l.karma, 0); l.stress = 60;
+    S.p.hp = 50; RTF.save.data.life = Object.assign({}, l); RTF.save.persist(); S.state = 'decision'; ui.hud();
+    ui.show('Рука помощи', ['Ты сказал вслух: «Мне нужна помощь». Рядом оказался взрослый, которому можно доверять, и это изменило всё.', 'В игре восстановление долгое: ДНК и мозг поднялись лишь частично, максимум здоровья мозга остаётся сниженным. Зато ты снова в пути — и такой первый шаг делают люди в любом возрасте.', 'В жизни при зависимости, срывах и тяжёлом состоянии обращайся к врачу или на телефон доверия 8-800-2000-122.'], [['Продолжить путь', function () { E.loadLevel(S.n); }]]);
+  }
+  function orcSwear() { S.state = 'orc'; var l = S.life; l.reputation = clamp(l.reputation - 1, 0, 100); l.karma = clamp(l.karma - 1, -100, 100); RTF.save.data.life = Object.assign({}, l); RTF.save.persist(); ui.show('Орк ругается', 'Орк кричит ругательства и не способен вернуться к прежней жизненной траектории.', [['Ругаться ещё', orcSwear], ['Смотреть телевизор', orcTV], ['Попросить о помощи', orcHelp]]); }
+  function orcTV() { S.state = 'orc'; S.life.orcTv++; RTF.save.data.life = Object.assign({}, S.life); RTF.save.persist(); ui.show('Телевизор', 'Орк садится перед телевизором. Он может смотреть передачи, но не способен продолжать учёбу, работу или социальное развитие.', [['Ругаться', orcSwear], ['Смотреть телевизор ещё', orcTV], ['Попросить о помощи', orcHelp]]); }
 
   /* ---------- локации ---------- */
   function canNavigate() { return !RTF.env.inlineOnly && RTF.env.persistent && /^(https?|file):$/.test(location.protocol); }

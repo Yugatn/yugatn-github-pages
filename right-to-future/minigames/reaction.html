@@ -45,7 +45,7 @@ function finish(){
     lines:['Среднее время: <b>'+avg+' мс</b>, лучшая попытка: '+best+' мс, фальстартов: '+fs+'.','Для сравнения: у большинства людей реакция на свет — 200–300 мс. Усталость и алкоголь реакцию замедляют.'],again:reset});
 }
 pad.addEventListener('pointerdown',function(e){ e.preventDefault(); hit(); });
-document.addEventListener('keydown',function(e){ if(e.code==='Space'&&!MG.$('mgOverlay').hidden===false){ e.preventDefault(); hit(); } });
+document.addEventListener('keydown',function(e){ if(e.code==='Space'&&MG.$('mgOverlay').hidden){ e.preventDefault(); hit(); } });
 reset();
 
 </script>

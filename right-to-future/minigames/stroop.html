@@ -27,7 +27,7 @@ MG.init('stroop');
 var C=[['КРАСНЫЙ','#ff5a4f'],['СИНИЙ','#4f9dff'],['ЗЕЛЁНЫЙ','#3ddc6e'],['ЖЁЛТЫЙ','#ffd23f']];
 var ok=0,bad=0,left=30,cur=null,run=false,iv=0,btns=MG.$('btns');
 C.forEach(function(c,i){ var b=document.createElement('button'); b.className='btn'; b.textContent=(i+1)+' · '+c[0].toLowerCase(); b.style.cssText='font-size:18px;min-width:120px'; b.onclick=function(){ answer(i); }; btns.appendChild(b); });
-function next(){ var w=MG.rnd(4), ink; do{ ink=MG.rnd(4); }while(Math.random()<.85&&ink===w&&false); if(Math.random()<.75){ while(ink===w) ink=MG.rnd(4); } cur=ink; var el=MG.$('word'); el.textContent=C[w][0]; el.style.color=C[ink][1]; }
+function next(){ var w=MG.rnd(4), ink=MG.rnd(4); if(Math.random()<.75){ while(ink===w) ink=MG.rnd(4); } cur=ink; var el=MG.$('word'); el.textContent=C[w][0]; el.style.color=C[ink][1]; }
 function answer(i){ if(!run) return; if(i===cur) ok++; else bad++; MG.$('ok').textContent=ok; MG.$('bad').textContent=bad; next(); }
 function start(){ ok=0;bad=0;left=30;run=true; MG.$('ok').textContent=0; MG.$('bad').textContent=0; MG.$('time').textContent=left; MG.$('start').disabled=true; next();
   iv=setInterval(function(){ left--; MG.$('time').textContent=left; if(left<=0){ clearInterval(iv); run=false; end(); } },1000); }

@@ -12,7 +12,8 @@
   var SCHEMA = 3;
   var lifeExtras = {};
   /* Журнал игрока (v2.0): задания, достижения, теория, дневник. Структура общая — модули только читают и дополняют её. */
-  var saveExtras = { journal: { quests: {}, ach: {}, theory: { read: {}, passed: {}, tries: {} }, diary: {}, stats: { streak: 0 }, seen: {}, ending: '' } };
+  var saveExtras = { journal: { quests: {}, ach: {}, theory: { read: {}, passed: {}, tries: {} }, diary: {}, stats: { streak: 0 }, seen: {}, ending: '',
+    mind: { plans: {}, goal: '', goalAsked: false, emotions: {}, bonds: {}, tactics: {}, breaths: 0, refusals: 0, allies: 0, calmChapters: 0, reflections: 0 } } };
   var copy = function (o) { return JSON.parse(JSON.stringify(o)); };
   var migrations = [
     { to: 2, note: 'версия 1.x → 2: появились поля мозга/ДНК и мини-игры', fn: function (s) { s.life = s.life || {}; s.flags = s.flags || {}; } },

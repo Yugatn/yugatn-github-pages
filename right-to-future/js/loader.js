@@ -18,7 +18,7 @@
   RTF.startSpec = start;
   RTF.url = function (p) { return base + p; };
   /* Единственный источник версии: ею подписываются кэш-параметры, интерфейс и сохранения. */
-  RTF.VERSION = '2.0.0';
+  RTF.VERSION = '2.2.0';
   RTF.API = 2;                 // контракт API для пакетов и систем (requires: { api: 2 })
   RTF.bootReport = { loaded: [], failed: [], skipped: [] };
 
@@ -51,7 +51,11 @@
       opt('js/systems/achievements.js'), // достижения
       opt('js/systems/theory.js'),       // энциклопедия и тесты знаний
       opt('js/systems/story.js'),        // вступления, итоги глав, дневник, эпилоги
+      opt('js/systems/mind.js'),         // напряжение, техники саморегуляции, доверие к людям, забота о времени за экраном
+      opt('js/systems/dilemma.js'),      // психологическая сцена выбора: чувство → приём давления → план «если — то» → цель
       opt('js/systems/journal.js'),      // окно «Журнал» (сюжет, задания, навыки, достижения, теория)
+      opt('js/systems/review.js'),       // «Повторение»: закрепление прочитанных статей
+      opt('js/systems/settings.js'),     // настройки доступности и отчёт «Мой путь»
       opt('js/systems/toast.js')         // всплывающие уведомления
     ],
     missions: [
@@ -65,6 +69,9 @@
       opt('js/content/story-data.js'),    // сюжет: персонажи, письма, вступления и итоги глав, эпилоги
       opt('js/content/theory-data.js'),   // статьи энциклопедии и вопросы
       opt('js/content/quest-data.js'),    // задания глав и достижения
+      opt('js/content/psych-data.js'),    // дополнение: психологические задания и достижения
+      opt('js/content/dilemma-data.js'),  // приёмы давления, планы, эмоции, цели
+      opt('js/content/theory-psych.js'),  // дополнение: статьи по психологии
       'minigames/shared/catalog.js'       // каталог мини-игр игрового клуба
     ],
     /* ПАКЕТЫ КОНТЕНТА. Новый пакет = новый файл + строка здесь. */

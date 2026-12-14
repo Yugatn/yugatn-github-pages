@@ -65,6 +65,23 @@
     });
   });
 
+  jr.addTab('calm', '🫁 Пауза', function (box) { if (RTF.mind) RTF.mind.view(box, {}); else box.append(h('p', null, 'Модуль недоступен.')); });
+
+  jr.addTab('path', '🧭 Мой путь', function (box) {
+    var m = RTF.mind && RTF.mind.state(), d = RTF.dilemmaData; if (!m || !d) { box.append(h('p', null, 'Пока недоступно.')); return; }
+    box.append(h('p', 'muted', 'Цель, планы «если — то» и чувства, которые ты называл. Всё это можно менять — человек растёт.'));
+    var gc = h('div', 'jcard'); gc.append(h('b', null, '🎯 Моя цель'));
+    var wrap = h('div', 'opts'); Object.keys(d.goals).forEach(function (k) { var g = d.goals[k], b = h('button', 'chip' + (m.goal === k ? ' on' : ''), g.icon + ' ' + g.name); b.title = g.text; b.onclick = function () { RTF.mind.setGoal(k); jr.open('path'); }; wrap.append(b); });
+    gc.append(wrap); if (m.goal) gc.append(h('small', 'muted', d.goals[m.goal].text)); box.append(gc);
+    var pc = h('div', 'jcard'); pc.append(h('b', null, '📝 Мои планы «если — то»'));
+    var ks = Object.keys(m.plans); if (!ks.length) pc.append(h('small', 'muted', 'Пока нет. Планы появляются после сцен выбора.')); ks.forEach(function (k) { pc.append(h('p', null, d.tactics[k].icon + ' ' + d.tactics[k].name + ': ' + m.plans[k].text)); }); box.append(pc);
+    var ec = h('div', 'jcard'); ec.append(h('b', null, '🏷️ Названные чувства'));
+    var es = Object.keys(m.emotions); if (!es.length) ec.append(h('small', 'muted', 'Пока нет — в сцене выбора можно назвать, что ты чувствуешь.')); else ec.append(h('p', null, es.map(function (k) { return d.emotions[k].icon + ' ' + d.emotions[k].name + ' × ' + m.emotions[k]; }).join(' · '))); box.append(ec);
+    var sc = h('div', 'jcard'); sc.append(h('b', null, '📈 Моя практика'));
+    sc.append(h('p', null, 'Отказов и своих предложений: ' + m.refusals + ' · просьб о поддержке: ' + m.allies + ' · техник: ' + m.breaths + ' · приёмов давления узнано: ' + Object.keys(m.tactics).length + ' из ' + Object.keys(d.tactics).length)); box.append(sc);
+    if (RTF.settings) { var rb = h('button', null, '📄 Скачать «Мой путь» (.txt)'); rb.onclick = RTF.settings.download; box.append(rb); }
+  });
+
   jr.addTab('ach', '🏆 Достижения', function (box) {
     var l = RTF.achievements ? RTF.achievements.list() : [], got = l.filter(function (x) { return x.got; }).length;
     box.append(h('p', 'muted', 'Открыто: ' + got + ' из ' + l.length));
@@ -79,7 +96,11 @@
   jr.addTab('cast', '👥 Персонажи', function (box) {
     var cast = RTF.story ? RTF.story.cast(RTF.save.data.unlocked) : [];
     if (!cast.length) { box.append(h('p', null, 'Пока никого.')); return; }
-    cast.forEach(function (p) { var c = h('div', 'jcard'); c.append(h('b', null, p.icon + ' ' + p.name + ' — ' + p.role)); c.append(h('p', null, p.bio)); box.append(c); });
+    cast.forEach(function (p) {
+      var c = h('div', 'jcard'); c.append(h('b', null, p.icon + ' ' + p.name + ' — ' + p.role)); c.append(h('p', null, p.bio));
+      if (RTF.mind && p.id !== 'gosha') { var v = RTF.mind.bondOf(p.id); c.append(bar('Доверие', v, v >= 30 ? '#f0a0c0' : '#8a8a8a', v >= 30 ? ' · опора' : '')); }
+      box.append(c);
+    });
   });
 
   jr.addTab('save', '💾 Сохранение', function (box) {

@@ -91,6 +91,7 @@
   Street.eventDialog = function () {
     if (S.eventSeen) return; S.eventSeen = true; var e = S.level.event; if (!e) { S.choice = 0; return; }
     S.state = 'decision';
+    if (RTF.dilemma && RTF.safe('сцена выбора', function () { return RTF.dilemma.open(e); }, false)) return;   // психологическая сцена выбора (js/systems/dilemma.js)
     ui.show(e.title, S.level.drinking ? [e.text, '⚠ Справка: алкоголь повреждает кору головного мозга, репродуктивную систему и ДНК. ' + RTF.health.FACTS[1]] : e.text, [[e.safe, function () { Street.decide(0); }], [e.risky, function () { Street.decide(1); }], [e.support, function () { Street.decide(2); }]]);
   };
   Street.decide = function (v) {
@@ -102,7 +103,9 @@
     else { if (lv.drinking) { life.karma += 2; RTF.health.heal(4, 'отказ от алкоголя — выбор в пользу себя.'); } life.focus += 4; life.risk -= 5; if (lv.educationStage) life.education += 10; S.points += 50; reason = 'Ты сохранил возможность продолжить развитие.'; }
     E.limitLife(); if (life.dna <= 0) { E.triggerOrc(); return; }
     if (v === 1) Street.data.enemies.forEach(function (e) { if (!e.done) e.alert = Math.min(55, e.alert + 20); });
-    S.state = 'decision'; ui.hud(); ui.show('Последствия выбора', [].concat(reason, v === 1 && lv.drinking ? [] : ['Показатели условные, не медицинский прогноз.']), [['Продолжить миссию', E.resume]]);
+    S.state = 'decision'; ui.hud();
+    var extra = RTF.dilemma ? RTF.safe('итог выбора', function () { return RTF.dilemma.after(v); }, []) : [];
+    ui.show('Последствия выбора', [].concat(reason, v === 1 && lv.drinking ? [] : ['Показатели условные, не медицинский прогноз.'], extra), [['Продолжить миссию', function () { if (!RTF.dilemma) { E.resume(); return; } try { RTF.dilemma.followup(v, E.resume); } catch (err) { RTF.log.error('план и цель', err); E.resume(); } }]], { wide: true });
   };
 
   Street.resolve = function (e, peace) {
@@ -151,7 +154,7 @@
     var stealth = held('c') && !p.z, guard = held('k') && !attack && !p.z, run = held('Shift') && !S.conflict && !stealth && !guard && S.stamina > 12;
     var dx = Number(held('ArrowRight')) - Number(held('ArrowLeft')), dy = Number(held('ArrowDown')) - Number(held('ArrowUp')), len = Math.hypot(dx, dy) || 1;
     p.moving = !!(dx || dy); p.pose = p.z > 0 ? 'jump' : attack ? 'attack' : guard ? 'guard' : stealth ? 'stealth' : p.moving ? (run ? 'run' : 'walk') : 'idle';
-    S.stamina = clamp(S.stamina + dt * (run && p.moving ? -22 : guard ? -3 : 17 * RTF.perk('regen')), 0, 100);
+    S.stamina = clamp(S.stamina + dt * (run && p.moving ? -22 : guard ? -3 : 17 * RTF.perk('regen') * (RTF.mind ? RTF.mind.regen() : 1)), 0, 100);
     var speed = attack ? 45 : guard ? 65 : S.conflict ? 85 : stealth ? 78 : run ? 245 : 155, eff = speed * (S.impair > 0 ? .72 : 1);
     moveStreet(dx / len * eff * dt, dy / len * eff * .65 * dt); if (dx && !attack) p.dir = Math.sign(dx);
     S.anim += dt * (p.pose === 'run' ? 13 : p.pose === 'stealth' ? 5 : p.moving ? 8 : 2);

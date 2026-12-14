@@ -13,7 +13,8 @@
     memory:      { name: 'Память', icon: '🃏', color: '#b58cf0' },
     logic:       { name: 'Логика', icon: '🧮', color: '#7be0a0' },
     imagination: { name: 'Воображение', icon: '🧩', color: '#f08cc0' },
-    critical:    { name: 'Критическое мышление', icon: '🕵️', color: '#f09a6e' }
+    critical:    { name: 'Критическое мышление', icon: '🕵️', color: '#f09a6e' },
+    self:        { name: 'Саморегуляция', icon: '🧘', color: '#8fd0c4' }
   };
   /* Описание бонусов. value(L) — доля от 0 до max при навыке L (0…100). */
   var PERKS = {
@@ -22,7 +23,8 @@
     memory:      { title: 'Хорошая память', text: function (L) { return L >= 40 ? 'в тестах и экзаменах убирается один неверный вариант' : 'при навыке 40+ в тестах убирается один неверный вариант'; } },
     logic:       { title: 'Чёткое мышление', text: function (L) { return '+' + Math.round(L * .25) + '% очков за прохождение главы'; } },
     imagination: { title: 'Богатое воображение', text: function (L) { return 'восстановление здоровья мозга эффективнее на ' + Math.round(L * .4) + '%'; } },
-    critical:    { title: 'Иммунитет к манипуляциям', text: function (L) { return 'вредное влияние ТВ накапливается медленнее на ' + Math.round(L * .4) + '%'; } }
+    critical:    { title: 'Иммунитет к манипуляциям', text: function (L) { return 'вредное влияние ТВ накапливается медленнее на ' + Math.round(L * .4) + '%'; } },
+    self:        { title: 'Спокойная голова', text: function (L) { return 'напряжение растёт медленнее на ' + Math.round(L * .35) + '%'; } }
   };
 
   function records() { return RTF.json(RTF.store.get(RKEY), {}) || {}; }
@@ -59,6 +61,7 @@
         case 'points': return 1 + a.logic * .0025;
         case 'heal': return 1 + a.imagination * .004;
         case 'tv': return 1 - a.critical * .004;
+        case 'calm': return 1 - (a.self || 0) * .0035;
         case 'hint': return a.memory >= 40;
       }
       return 1;

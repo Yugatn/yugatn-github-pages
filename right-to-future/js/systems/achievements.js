@@ -8,6 +8,7 @@
   function J() { return RTF.save.data.journal; }
   function list() { return (RTF.questData && RTF.questData.achievements) || []; }
 
+  var providers = [];
   function stats() {
     var save = RTF.save.data, life = S.life || save.life, rec = (RTF.skills && RTF.skills.records()) || {}, sk = RTF.skills ? RTF.skills.all() : {};
     var plays = 0, stars = 0, maxStars = 0, r = {};
@@ -24,6 +25,9 @@
       skills: sk, skillMin: RTF.skills ? RTF.skills.min() : 0
     };
   }
+  function fullStats() {
+    var s = stats(); providers.forEach(function (f) { try { Object.assign(s, f(s)); } catch (e) { RTF.log.error('статистика достижений', e); } }); return s;
+  }
   function unlock(def) {
     J().ach[def.id] = Date.now(); RTF.save.persist();
     if (RTF.toast) RTF.toast(def.text, { icon: def.icon, kind: 'gold', title: 'Достижение: ' + def.title, ms: 5200 });
@@ -31,10 +35,12 @@
     RTF.events.emit('achievement', def); return def;
   }
   var A = {
-    stats: stats,
+    stats: fullStats,
+    /** Добавить свою статистику: RTF.achievements.addStats(function (s) { return { myValue: 1 }; }). */
+    addStats: function (fn) { providers.push(fn); },
     list: function () { return list().map(function (d) { return { def: d, got: J().ach[d.id] || 0 }; }); },
     check: function () {
-      if (!RTF.save.data || !J()) return []; var s = stats(), got = [];
+      if (!RTF.save.data || !J()) return []; var s = fullStats(), got = [];
       list().forEach(function (d) { if (!J().ach[d.id]) { var ok = false; try { ok = d.check(s); } catch (e) { RTF.log.error('достижение ' + d.id, e); } if (ok) got.push(unlock(d)); } });
       return got;
     },

@@ -55,7 +55,7 @@
       { id: 'recovered', icon: '🌱', title: 'Возвращение', text: 'После алкогольного эпизода восстанови здоровье мозга до 80.', check: function (s) { return s.exposures >= 1 && s.brain >= 80 && s.chapters >= 8; } },
       { id: 'graduate', icon: '🎒', title: 'Выпускник', text: 'Заверши главу «Выпускной».', check: function (s) { return s.done[8]; } },
       { id: 'future', icon: '🌅', title: 'Будущее', text: 'Заверши последнюю главу.', check: function (s) { return s.done[16]; } },
-      { id: 'allrounder', icon: '🧩', title: 'Универсал', text: 'Подними все шесть навыков минимум до 25.', check: function (s) { return s.skillMin >= 25; } },
+      { id: 'allrounder', icon: '🧩', title: 'Универсал', text: 'Подними все навыки минимум до 25.', check: function (s) { return s.skillMin >= 25; } },
       { id: 'critic', icon: '🕵️', title: 'Критик', text: 'Критическое мышление — 50 и выше.', check: function (s) { return s.skills.critical >= 50; } },
       { id: 'lightning', icon: '⚡', title: 'Молниеносный', text: 'Реакция — 50 и выше.', check: function (s) { return s.skills.reaction >= 50; } }
     ]

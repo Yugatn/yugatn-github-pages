@@ -59,6 +59,7 @@
     var e = story.ending(story.stats()); if (!e) return;
     J().ending = e.id; RTF.save.persist();
     ctx.notes.push('🎬 Финал: ' + e.icon + ' ' + e.title); e.text.forEach(function (p) { ctx.notes.push(p); });
+    var gm = RTF.mind && RTF.mind.state().goal, gd = gm && RTF.dilemmaData && RTF.dilemmaData.goals[gm]; if (gd) ctx.notes.push('🎯 ' + gd.epilogue);
   });
   RTF.events.on('location:enter', function (l) {
     if (l && l.id === 'hanoi' && !J().stats.hanoi) { J().stats.hanoi = true; RTF.save.persist(); var d = data().dream; if (d && RTF.toast) RTF.toast(d.arrive, { icon: '🌴', kind: 'gold', title: 'Мечта сбылась', ms: 8000 }); }

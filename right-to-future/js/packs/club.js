@@ -8,7 +8,7 @@
   var RTF = window.RTF, S = RTF.S, ui = RTF.ui, E = RTF.engine, D = RTF.draw, W = RTF.W;
   var R = function (x, y, w, h, c) { D.rect(x, y, w, h, c); };
   var CAT = window.MG_CATALOG || [], PCS = window.MG_PCS || {};
-  var HUES = { 1: '#3b8bd9', 2: '#b05fd9', 3: '#2fb36b', 4: '#d9a22f', 5: '#d9573b' };
+  var HUES = { 1: '#3b8bd9', 2: '#b05fd9', 3: '#2fb36b', 4: '#d9a22f', 5: '#d9573b', 6: '#3bd9c0' };
   var RKEY = 'right-to-future-minigames-v1';
 
   function records() { return RTF.json(RTF.store.get(RKEY), null) || {}; }
@@ -35,9 +35,9 @@
   }
 
   var objects = [];
-  [1, 2, 3, 4, 5].forEach(function (pc, i) {
-    var x = 175 + i * 120;
-    objects.push({ id: 'pc' + pc, kind: 'computer', hue: HUES[pc], x: x, y: 262, label: (PCS[pc] || {}).label || 'Компьютер ' + pc, labelY: i % 2 ? 292 : 292, interact: function () { pcMenu(pc, x); } });
+  Object.keys(PCS).map(Number).sort().forEach(function (pc, i) {
+    var x = 150 + i * 100;
+    objects.push({ id: 'pc' + pc, kind: 'computer', hue: HUES[pc], x: x, y: 262, label: (PCS[pc] || {}).label || 'Компьютер ' + pc, labelY: i % 2 ? 306 : 292, interact: function () { pcMenu(pc, x); } });
   });
   objects.push({ id: 'records', x: 790, y: 262, label: 'Таблица рекордов', labelY: 292,
     draw: function (g, o) { var x = o.x; R(x - 34, 150, 68, 70, '#2b3347'); R(x - 30, 154, 60, 62, '#12161f'); D.txt('★★★', x - 18, 178, '#f2c94c', 14); D.txt('ТОП', x - 12, 198, '#8af4a5', 12); R(x - 3, 220, 6, 20, '#3a4256'); R(x - 18, 238, 36, 5, '#3a4256'); },

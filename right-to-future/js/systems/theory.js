@@ -16,7 +16,8 @@
     articles: function () { return data().articles; },
     unlocked: unlocked,
     stats: function () { var a = data().articles; return { total: a.length, read: Object.keys(J().read).length, passed: Object.keys(J().passed).length }; },
-    recommended: function () { var n = S.n; return data().articles.filter(function (a) { return a.unlock === n; })[0] || null; },
+    recommended: function () { var n = S.n, l = data().articles.filter(function (a) { return a.unlock === n; }); return l.filter(function (a) { return !J().read[a.id]; })[0] || l[0] || null; },
+    forChapter: function (n) { return data().articles.filter(function (a) { return a.unlock === n; }); },
     markRead: function (a) {
       if (J().read[a.id]) return false;
       J().read[a.id] = Date.now(); E.reward({ education: 2, brain: 1 }, 10, { persist: true });
@@ -100,7 +101,7 @@
   RTF.registerSystem('theory', T);
   RTF.events.on('level:finish', function (ctx) {
     var a = T.recommended(); if (a && ctx.first) ctx.notes.push('📚 Статья главы: «' + a.title + '» — ' + (RTF.save.data.journal.theory.read[a.id] ? 'прочитана.' : 'ждёт в журнале (раздел «Теория»).'));
-    var next = RTF.theoryData && RTF.theoryData.articles.filter(function (x) { return x.unlock === ctx.n + 1; })[0];
-    if (next && ctx.first) ctx.notes.push('🔓 Откроется статья: «' + next.title + '».');
+    var next = RTF.theoryData && RTF.theoryData.articles.filter(function (x) { return x.unlock === ctx.n + 1; });
+    if (next && next.length && ctx.first) ctx.notes.push('🔓 Откроются статьи: ' + next.map(function (x) { return '«' + x.title + '»'; }).join(', ') + '.');
   });
 })();

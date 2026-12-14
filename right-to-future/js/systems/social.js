@@ -55,7 +55,7 @@
       };
       var s = scripts[o.id], line = RTF.story && RTF.story.talk && RTF.story.talk(o.id);
       if (line) s = [line.name || s[0], '«' + line.text.replace(/^«|»$/g, '') + '»', s[2], s[3]];
-      var actions = [[s[2], function () { E.once('talk-' + o.id, s[3]); E.resume(); ui.msg('Разговор завершён. Поддержка и доверие развиваются постепенно.'); }], ['Попрощаться', E.resume]];
+      var actions = [[s[2], function () { E.once('talk-' + o.id, function () { s[3](); RTF.events.emit('talk', o.id); }); E.resume(); ui.msg('Разговор завершён. Поддержка и доверие развиваются постепенно.'); }], ['Попрощаться', E.resume]];
       if (life.member) actions.splice(1, 0, ['Рассказать о трудностях в компании', function () { E.once('trust-' + o.id, function () { life.support += 4; life.risk -= 4; }); E.resume(); }]);
       ui.show(s[0], s[1], actions);
     }

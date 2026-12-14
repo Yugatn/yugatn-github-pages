@@ -13,7 +13,7 @@
   function st(kind) { try { return window[kind]; } catch (e) { return null; } }
   function get(s, k) { try { var v = s && s.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
   function put(s, k, v) { try { s && s.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  var LABEL = { brain: 'здоровье мозга', focus: 'внимание', education: 'образование', karma: 'карма', support: 'поддержка', risk: 'риск' };
+  var LABEL = { brain: 'здоровье мозга', focus: 'внимание', education: 'образование', karma: 'карма', support: 'поддержка', risk: 'риск', stress: 'напряжение' };
 
   var MG = window.MG = {
     ROOT: ROOT, game: null,
@@ -31,6 +31,11 @@
     beep: function (f, d) { try { var C = window.AudioContext || window.webkitAudioContext; if (!C) return; MG._ac = MG._ac || new C(); var o = MG._ac.createOscillator(), g = MG._ac.createGain(); o.frequency.value = f; g.gain.value = .06; o.connect(g); g.connect(MG._ac.destination); o.start(); o.stop(MG._ac.currentTime + (d || .15)); } catch (e) {} },
 
     init: function (id) {
+      try {   // настройки доступности из основной игры (js/systems/settings.js)
+        var pr = JSON.parse(localStorage.getItem('right-to-future-settings-v1') || 'null') || {};
+        if (pr.calm === undefined && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) pr.calm = true;
+        ['calm', 'big', 'contrast'].forEach(function (k) { document.body.classList.toggle('pref-' + k, !!pr[k]); });
+      } catch (e) {}
       var game = (window.MG_CATALOG || []).filter(function (g) { return g.id === id; })[0] || { id: id, title: id, icon: '🎮', skills: '', desc: '', fx: {} };
       MG.game = game; document.title = game.title + ' — Игровой клуб';
       var app = document.querySelector('.mg-app'), head = MG.h('header', 'mg-head');

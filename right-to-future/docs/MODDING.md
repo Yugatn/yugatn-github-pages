@@ -56,3 +56,12 @@ RTF.travel.registerNode({ id: 'nodeB', title: 'Город Б' });
 
 ## Сюжет, теория, задания (v2.0)
 Тексты и данные лежат отдельно от кода: `js/content/story-data.js`, `theory-data.js`, `quest-data.js`. Формат полей и точки расширения — в `docs/ARCHITECTURE.md`.
+
+## Настройки и повторение (v2.2)
+- Новая настройка: добавьте ключ в `cfg` и `NAMES` в `js/systems/settings.js`, а стиль — как `body.pref-<ключ>` в `css/game.css` (и при необходимости в `minigames/shared/mg.css`).
+- Повторение использует тесты статей автоматически: достаточно добавить статью с `quiz`.
+
+## Психология выбора (v2.1)
+- Сцена выбора глав: `js/content/dilemma-data.js` (`tactics`, записи по `level.id`) — без правки кода. Подробности — `docs/PSYCHOLOGY.md`.
+- Новая техника паузы — в `js/systems/mind.js`; новая психологическая статья — в `js/content/theory-psych.js`.
+- Игра пака 6: страница в `minigames/`, запись в `shared/catalog.js` с `pc: 6`, `sk: ['self']`, `fx: { stress: -4 }`.
