@@ -89,3 +89,5 @@ body.pref-big{font-size:19px}body.pref-big .modal p,body.pref-big .jcard p,body.
 body.pref-big .modal small,body.pref-big .muted,body.pref-big .stat{font-size:15px}
 body.pref-contrast{--line:#a6f0bb;--muted:#d6e2da;color:#fff}body.pref-contrast .modal{border-width:2px}body.pref-contrast .stat,body.pref-contrast .jcard{border-color:#a6f0bb}body.pref-contrast small{color:#d6e2da}
 body.pref-calm *,body.pref-calm *::before,body.pref-calm *::after{animation:none!important;transition:none!important}body.pref-calm .orb.go{transform:scale(.8)}
+
+.modal em.inner{display:block;color:#bfdccb;border-left:3px solid #3a6a4c;padding-left:10px;font-style:italic}

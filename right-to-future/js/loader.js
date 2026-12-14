@@ -68,6 +68,7 @@
     content: [
       'js/content/schools.js', 'js/content/quizzes.js',
       opt('js/content/story-data.js'),    // сюжет: персонажи, письма, вступления и итоги глав, эпилоги
+      opt('js/content/story-extra.js'),   // дополнение к сюжету: внутренний голос и вопрос для размышления в каждой главе
       opt('js/content/theory-data.js'),   // статьи энциклопедии и вопросы
       opt('js/content/quest-data.js'),    // задания глав и достижения
       opt('js/content/psych-data.js'),    // дополнение: психологические задания и достижения
