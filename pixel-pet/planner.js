@@ -319,6 +319,11 @@
 
     if (state.view === 'day') body.innerHTML = renderDayView();
     else if (state.view === '3') body.innerHTML = render3View();
+    else if (state.view === 'grid') {
+      // Google-сетка (Этап 7): модуль calendar-grid.js
+      body.innerHTML = window.CalendarGrid ? CalendarGrid.renderBody() : '<div class="muted">Модуль сетки не загружен</div>';
+      if (window.CalendarGrid) CalendarGrid.bindBody();
+    }
     else body.innerHTML = renderWeekView();
 
     bindView();
@@ -332,7 +337,7 @@
 
   function viewsBar() {
     const b = (id, label) => `<button class="pview${state.view === id ? ' on' : ''}" data-view="${id}">${label}</button>`;
-    return `<div class="pviews">${b('day', 'День')}${b('3', '3 дня')}${b('week', 'Неделя')}</div>`;
+    return `<div class="pviews">${b('day', 'День')}${b('3', '3 дня')}${b('week', 'Неделя')}${b('grid', '📅 Сетка')}</div>`;
   }
 
   function renderDayView() {
@@ -532,6 +537,7 @@
     skipTimer,
     toggleDone,
     addSlotToday,
+    setItem,
     itemsFor,
     completion,
     weekStats,

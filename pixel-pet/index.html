@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="drawers.css">
 <link rel="stylesheet" href="dream.css">
 <link rel="stylesheet" href="core/pixel-core.css">
+<link rel="stylesheet" href="calendar-grid.css">
 </head>
 <body>
 <!-- ВИДИМЫЕ КРАЕШКИ ВЫДВИЖНЫХ ЯЩИКОВ -->
@@ -580,6 +581,7 @@
 <script src="clean.js"></script>
 <script src="netjob.js"></script>
 <script src="planner.js"></script>
+<script src="calendar-grid.js"></script>
 <script src="hints.js"></script>
 <script src="journal.js"></script>
 <script src="textbook.js"></script>
@@ -600,6 +602,9 @@
   (function () {
     if (!window.PixelModules) return;
     PixelModules.register({ id: 'tic-tac-toe', kind: 'games', title: 'Крестики-нолики', icon: '❎', src: 'modules/games/tic-tac-toe/index.html', defaultMode: 'ai', defaultDifficulty: 3 });
+    PixelModules.register({ id: 'chess', kind: 'games', title: 'Шахматы', icon: '♟', src: 'modules/games/chess/index.html', defaultMode: 'ai', defaultDifficulty: 3 });
+    PixelModules.register({ id: 'checkers', kind: 'games', title: 'Русские шашки', icon: '⚫', src: 'modules/games/checkers/index.html', defaultMode: 'ai', defaultDifficulty: 3 });
+    PixelModules.register({ id: 'color-balls', kind: 'games', title: 'Цветные шарики', icon: '🟣', src: 'modules/games/color-balls/index.html', defaultMode: 'solo', defaultDifficulty: 3 });
   })();
 </script>
 <div class="praise-card" id="praiseCard"></div>

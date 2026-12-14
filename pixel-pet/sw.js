@@ -16,6 +16,12 @@ const FILES = [
   './core/module-api.js', './core/module-manager.js',
   './shared/module-protocol.js',
   './modules/games/tic-tac-toe/index.html', './modules/games/tic-tac-toe/ttt.js', './modules/games/tic-tac-toe/ttt.css',
+  './modules/games/chess/index.html', './modules/games/chess/chess.js', './modules/games/chess/chess.css',
+  './modules/games/chess/ai-worker.js', './modules/games/chess/vendor/chess.js', './modules/games/chess/vendor/chess-LICENSE.txt',
+  './modules/games/checkers/index.html', './modules/games/checkers/checkers.js', './modules/games/checkers/checkers.css',
+  './modules/games/checkers/checkers-rules.js', './modules/games/checkers/ai-worker.js',
+  './modules/games/color-balls/index.html', './modules/games/color-balls/balls.js', './modules/games/color-balls/balls.css',
+  './calendar-grid.js', './calendar-grid.css',
 ];
 
 self.addEventListener('install', e => {
