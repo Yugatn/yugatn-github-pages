@@ -16,6 +16,11 @@
     { id: 'kitchen', name: 'Кухня', icon: '🍳', floor: 'tile', hint: 'холодильник · плита · стол' },
     { id: 'bath', name: 'Ванная', icon: '🛁', floor: 'tileblue', hint: 'ванна · раковина · полотенца' },
     { id: 'living', name: 'Гостиная', icon: '🎮', floor: 'carpet', hint: 'диван · ТВ · игровая консоль' },
+    // Новые комнаты (Этап 10): сцена строится из мебели Housing
+    { id: 'nursery', name: 'Детская', icon: '🧒', floor: 'wood', generic: true, hint: 'мебель из каталога жилища' },
+    { id: 'office', name: 'Кабинет', icon: '📚', floor: 'wood', generic: true, hint: 'мебель из каталога жилища' },
+    { id: 'gym', name: 'Спортзал', icon: '🏋', floor: 'tileblue', generic: true, hint: 'мебель из каталога жилища' },
+    { id: 'cinema', name: 'Кинотеатр', icon: '🎬', floor: 'carpet', generic: true, hint: 'мебель из каталога жилища' },
   ];
 
   let currentRoom = 'room';
@@ -231,6 +236,18 @@
     living: roomLiving,
   };
 
+  /** Общая сцена для новых комнат: оболочка + мебель из жилища (Этап 10) */
+  function roomGeneric(id) {
+    const info = ROOMS.find(r => r.id === id) || {};
+    const node = el('div', 'room room-generic gen-' + id + ' floor-' + (info.floor || 'wood'));
+    node.innerHTML =
+      '<div class="gen-wall"></div><div class="gen-floor"></div>' +
+      '<div class="gen-badge">' + (info.icon || '🏠') + '</div>' +
+      '<div class="room-furn" data-furn="' + id + '"></div>';
+    return node;
+  }
+  ['nursery', 'office', 'gym', 'cinema'].forEach(id => { BUILDERS[id] = () => roomGeneric(id); });
+
   /* ---------- публичное API ---------- */
   const api = {
     list: ROOMS,
@@ -249,6 +266,7 @@
           host.appendChild(node);
         });
       }
+      this.refreshFurnishings();
       this.set(currentRoom, true);
     },
 
@@ -271,9 +289,20 @@
     },
 
     next(dir) {
-      const i = ROOMS.findIndex(r => r.id === currentRoom);
-      const n = (i + (dir > 0 ? 1 : -1) + ROOMS.length) % ROOMS.length;
-      return this.set(ROOMS[n].id);
+      // новые комнаты участвуют в переключении только после покупки (Этап 10)
+      const list = ROOMS.filter(r => !r.generic || (window.Housing && Housing.isOwned && Housing.isOwned(r.id)));
+      const i = list.findIndex(r => r.id === currentRoom);
+      const n = (i + (dir > 0 ? 1 : -1) + list.length) % list.length;
+      return this.set(list[n].id);
+    },
+
+    /** Обновить мебель в generic-комнатах (вызывается Housing) */
+    refreshFurnishings(id) {
+      const ids = id ? [id] : ROOMS.filter(r => r.generic).map(r => r.id);
+      ids.forEach(rid => {
+        const host = document.querySelector('.room[data-room="' + rid + '"] .room-furn');
+        if (host) host.innerHTML = window.Housing && Housing.furnishingsHtml ? Housing.furnishingsHtml(rid) : '';
+      });
     },
   };
 

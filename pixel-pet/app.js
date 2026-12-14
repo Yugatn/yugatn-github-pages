@@ -1789,7 +1789,9 @@ function initRooms() {
   // вкладки комнат
   if (tabs) {
     tabs.innerHTML = '';
-    Rooms.list.forEach(r => {
+    Rooms.list
+      .filter(r => !r.generic || (window.Housing && Housing.isOwned && Housing.isOwned(r.id)))
+      .forEach(r => {
       const b = document.createElement('button');
       b.className = 'room-tab' + (r.id === pet.room ? ' on' : '');
       b.dataset.room = r.id;
