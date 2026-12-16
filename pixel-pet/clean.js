@@ -85,6 +85,8 @@
     if (!body) return;
     const avg = dirtLevel(pet);
     const w = dirtWord(avg);
+    const poopsN = (pet.poops || []).length;
+    const anyDirty = CHORES.some(c => h.dirt[c.id] >= 8) || poopsN > 0;
 
     body.innerHTML = `
       <div class="cook-head">🧹 Уборка <span class="muted small">${w.icon} ${w.name}</span>
@@ -100,7 +102,7 @@
         ${CHORES.map(c => {
           const d = Math.round(h.dirt[c.id]);
           const dw = dirtWord(d);
-          const need = d >= 18;
+          const need = d >= 8 || poopsN > 0;
           return `<div class="chore${dw.cls === 'bad' ? ' bad' : ''}">
             <span class="chore-ic">${c.icon}</span>
             <div class="chore-meta">
@@ -116,7 +118,7 @@
       </div>
       ${(pet.poops || []).length ? `<div class="chore-floor">🗑 На полу мусор: <b>${pet.poops.length}</b> — уберётся вместе с комнатой</div>` : ''}
       <div class="cook-actions">
-        <button class="btn primary" id="cleanAll" ${(avg >= 12 || (pet.poops || []).length) ? '' : 'disabled'}>Убрать всё разом</button>
+        <button class="btn primary" id="cleanAll" ${anyDirty ? '' : 'disabled'}>Убрать всё разом</button>
       </div>
       <div class="muted small">Дисциплина растёт от регулярности: одна уборка — шаг, серия дней — привычка.</div>`;
 
@@ -201,8 +203,10 @@
     const c = CHORES.find(x => x.id === id);
     if (!c) return;
     const poopsHere = (pet.poops || []).length;
-    if (h.dirt[id] < 18 && !poopsHere) { H().toast('Здесь уже чисто ✨'); return; }
-    if (pet.stats.energy < c.energy) { H().toast('Нет сил — сначала отдохни 💤'); return; }
+    if (h.dirt[id] < 8 && !poopsHere) { H().toast('Здесь уже чисто ✨'); return; }
+    // энергия влияет на награду, а НЕ на возможность: грязь убирается всегда (баг «грязно, но не убирает»)
+    const tired = pet.stats.energy < c.energy;
+    const useE = Math.min(c.energy, Math.max(0, pet.stats.energy));
 
     h.dirt[id] = Math.max(0, h.dirt[id] - 80);
     h.total++;
@@ -213,11 +217,13 @@
     pet.stats.clean = Math.min(100, pet.stats.clean + 12);
     pet.stats.mood = Math.min(100, pet.stats.mood + 2);
 
-    gain(pet, c.coins, c.energy, 5, 12, `Убрал(а) ${c.name}`);
+    gain(pet, tired ? 0 : c.coins, useE, tired ? 2 : 5, tired ? 6 : 12, `Убрал(а) ${c.name}` + (tired ? ' — без сил, тяжело далось' : ''));
     H().beep(620, .05); setTimeout(() => H().beep(820, .05), 80);
     H().floatFxAt('#petMover', '✨');
     H().dust ? H().dust(600) : null;
-    H().logSay(`Убрал(а) ${c.name}: чисто и спокойно. +${c.coins}◉`);
+    H().logSay(tired
+      ? `Убрал(а) ${c.name} без сил — тяжело далось. Отдохни 💤`
+      : `Убрал(а) ${c.name}: чисто и спокойно. +${c.coins}◉`);
     H().save(true);
     render();
     H().renderAll();
@@ -228,25 +234,32 @@
   function doAll() {
     const pet = H().getPet();
     const h = ensureHouse(pet);
-    const dirty = CHORES.filter(c => h.dirt[c.id] >= 12);
-    if (!dirty.length) { H().toast('Всё уже блестит ✨'); return; }
-    const energy = dirty.reduce((a, c) => a + Math.round(c.energy * 0.6), 0);
-    if (pet.stats.energy < energy) { H().toast('Не хватит сил на генеральную уборку 💤'); return; }
-    let coins = 0;
+    const poopsN = (pet.poops || []).length;
+    const dirty = CHORES.filter(c => h.dirt[c.id] >= 8);
+    // мусор на полу — тоже уборка: «чистые» зоны не отменяют вынос мусора (t_house)
+    if (!dirty.length && !poopsN) { H().toast('Всё уже блестит ✨'); return; }
+    const energy = dirty.reduce((a, c) => a + Math.round(c.energy * 0.6), 0) + (poopsN ? 2 : 0);
+    // генеральная уборка тоже всегда возможна: при нехватке сил — тратим всё, что есть, без награды
+    const tired = pet.stats.energy < energy;
+    const useE = Math.min(energy, Math.max(0, pet.stats.energy));
+    let coins = tired ? 0 : poopsN * 2;
     dirty.forEach(c => {
       h.dirt[c.id] = 0;
       h.total++;
-      coins += Math.round(c.coins * 0.6);
+      if (!tired) coins += Math.round(c.coins * 0.6);
     });
     sweepFx(true);
     const sweptAll = sweepPoops(pet);
     const today = dayKey();
     if (h.streakDay !== today) { h.streak = h.streak + 1; h.streakDay = today; }
     pet.stats.clean = Math.min(100, pet.stats.clean + 30);
-    gain(pet, coins, energy, 12, 26, 'Генеральная уборка: весь дом блестит');
+    gain(pet, coins, useE, tired ? 6 : 12, tired ? 13 : 26,
+      'Генеральная уборка' + (tired ? ' без сил — тяжело далось' : ': весь дом блестит'));
     H().melody([659, 784, 988]);
     H().floatFxAt('#petMover', '✨');
-    H().logSay(`Генеральная уборка: весь дом блестит. +${coins}◉`);
+    H().logSay(tired
+      ? `Генеральная уборка без сил: чисто, но без награды. Отдохни 💤`
+      : `Генеральная уборка: весь дом блестит. +${coins}◉`);
     H().save(true);
     render();
     H().renderAll();

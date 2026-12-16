@@ -19,6 +19,27 @@
   const SNAP = 15;                 // шаг сетки, мин
   const COLORS = ['#8ee6ff', '#7ef2a2', '#ffcf5c', '#ff8fa3', '#c9a0ff', '#ffa14e'];
   const ICONS = ['📌', '🎓', '💼', '🎮', '🌳', '🍽', '💪', '🧘', '🫧', '🧹', '🌙', '👨‍👩‍👧', '🎉', '📖', '💻', '💬'];
+  // глифы статусов (Этап 5: визуально различимы)
+  const STATUS_GLYPH = {
+    planned: '', waiting: '⏳', doing: '▶', done: '✓', missed: '⏭',
+    postponed: '⏰', cancelled: '✕', conflict: '⚠', unconfirmed: '❓',
+  };
+
+  /* ---------- повторы (Этап 6): серия = один объект repeat ---------- */
+  function repeatObj(ev) {
+    const r = ev && ev.repeat;
+    if (r && typeof r === 'object') {
+      return {
+        freq: r.freq || 'none', every: r.every || 1,
+        days: Array.isArray(r.days) ? r.days : [],
+        until: r.until || null,
+        exdates: Array.isArray(r.exdates) ? r.exdates : [],
+      };
+    }
+    return { freq: (r && r !== 'none') ? r : 'none', every: 1, days: [], until: null, exdates: [] };
+  }
+  function repeatNone() { return { freq: 'none', every: 1, days: [], until: null, exdates: [] }; }
+  function isSeries(ev) { return repeatObj(ev).freq !== 'none'; }
 
   const state = {
     events: [],      // см. поле event ниже
@@ -49,17 +70,36 @@
 
   /* ---------- хранение + синхронизация v1 ↔ v2 ---------- */
   function load() {
+    let raw = null;
     try {
-      const raw = JSON.parse(localStorage.getItem(EV_KEY) || '{}');
+      raw = JSON.parse(localStorage.getItem(EV_KEY) || '{}');
       state.events = raw.events || [];
       state.migrated = !!raw.migrated;
-    } catch (e) { state.events = []; state.migrated = false; }
+    } catch (e) { state.events = []; state.migrated = false; raw = null; }
+    // ТЗ §20: бэкап ДО миграции — данные пользователя не меняем без копии
+    const needMigrate = !!raw && Array.isArray(raw.events) && raw.events.some(e =>
+      typeof e.repeat === 'string' || (e.reminder === true && e.reminderMin == null) || !e.actual);
+    if (needMigrate && !localStorage.getItem('tama_planner_bak_v1')) {
+      try {
+        localStorage.setItem('tama_planner_bak_v1', JSON.stringify({
+          ts: Date.now(), note: 'автобэкап до миграции (Этап 7)', data: raw,
+        }));
+      } catch (e) { /* нет места — миграцию всё равно делаем, но без потери исходника */ }
+    }
     // миграция-лайт: поля type/actionId/params/durationMin (Этапы 3–4)
+    // + статусы Этапа 5 (waiting/missed/conflict/unconfirmed) и actual
+    const STATUSES = ['planned', 'waiting', 'doing', 'done', 'missed', 'postponed', 'cancelled', 'conflict', 'unconfirmed'];
     state.events.forEach(e => {
       if (!e.type) e.type = 'event';
       if (!e.params) e.params = {};
       if (e.actionId === undefined) e.actionId = null;
       if (e.durationMin == null) e.durationMin = Math.max(15, (e.endMin || 0) - (e.startMin || 0)) || 60;
+      if (STATUSES.indexOf(e.status) < 0) e.status = 'planned';
+      if (!e.actual) e.actual = { startedAt: null, endedAt: null, result: null };
+      e.repeat = repeatObj(e); // строка 'daily' → объект (Этап 6)
+      // Этап 7: старое «напомнить» → за сколько минут (по умолчанию 10)
+      if (e.reminderMin == null && e.reminder) e.reminderMin = 10;
+      if (e.reminderMin != null) e.reminder = true;
     });
     syncFromV1();
   }
@@ -120,7 +160,8 @@
         if (remove) return;
       }
       if (remove) return;
-      if (ev.repeat !== 'none') return; // повторы в почасовые слоты не пишем
+      if (isSeries(ev)) return; // серии в почасовые слоты не пишем
+      if (ev.type === 'note' || ev.startMin == null) { ev.source = 'custom'; return; } // без времени — без слота
       if (kinds[ev.category]) {
         ev.v1key = v1keyOf(ev); // claim до записи — syncFromV1 не создаст дубль
         Planner.setItem(offsetOfKey(ev.date), Math.floor(ev.startMin / 60), ev.category);
@@ -131,12 +172,29 @@
   }
 
   /* ---------- события: выборка под дату ---------- */
+  /* попадает ли событие на дату (серии: daily/weekdays/weekends/weekly/
+     monthly/custom + every + until + exdates-исключения) */
   function occursOn(ev, dateKey, dateObj) {
+    const r = repeatObj(ev);
+    if (r.exdates.indexOf(dateKey) >= 0) return false;
     if (ev.date === dateKey) return true;
-    if (ev.repeat === 'daily') return dateKey >= ev.date;
-    if (ev.repeat === 'weekly') {
-      return dateKey >= ev.date &&
-        dateFromKey(ev.date).getDay() === dateObj.getDay();
+    if (r.freq === 'none') return false;
+    if (dateKey < ev.date) return false;
+    if (r.until && dateKey > r.until) return false;
+    const base = dateFromKey(ev.date);
+    const diff = Math.round((dateObj - base) / 86400000);
+    const every = Math.max(1, r.every || 1);
+    if (r.freq === 'daily') return diff % every === 0;
+    if (r.freq === 'weekdays') return dateObj.getDay() >= 1 && dateObj.getDay() <= 5;
+    if (r.freq === 'weekends') return dateObj.getDay() === 0 || dateObj.getDay() === 6;
+    if (r.freq === 'weekly') return diff % (7 * every) === 0;
+    if (r.freq === 'monthly') {
+      const months = (dateObj.getFullYear() - base.getFullYear()) * 12 + (dateObj.getMonth() - base.getMonth());
+      return months >= 0 && months % every === 0 && dateObj.getDate() === base.getDate();
+    }
+    if (r.freq === 'custom') {
+      if (!r.days.length || r.days.indexOf(dateObj.getDay()) < 0) return false;
+      return Math.floor(diff / 7) % every === 0;
     }
     return false;
   }
@@ -181,15 +239,25 @@
 
     const cols = days.map((d, di) => {
       const evs = eventsFor(d).filter(e => (e.type || 'event') !== 'note'); // заметки не на сетке
+      // пересечения интервалов (Этап 6): помечаем обе карточки
+      const ov = new Set();
+      for (let i = 0; i < evs.length; i++) {
+        for (let j = i + 1; j < evs.length; j++) {
+          const a = evs[i], b = evs[j];
+          if ((a.startMin || 0) < (b.endMin || 0) && (b.startMin || 0) < (a.endMin || 0)) {
+            ov.add(a.id); ov.add(b.id);
+          }
+        }
+      }
       const cards = evs.map(ev => {
         const top = Math.max(0, (ev.startMin - H0 * 60) / 60 * SLOT);
         const h = Math.max(22, (ev.endMin - ev.startMin) / 60 * SLOT);
         const isToday = key(d) === todayK;
         const nowMark = isToday && nowMin >= ev.startMin && nowMin < ev.endMin ? ' now' : '';
-        return `<div class="cg-ev st-${ev.status}${nowMark}" data-id="${ev.id}"
+        return `<div class="cg-ev st-${ev.status}${nowMark}${ov.has(ev.id) ? ' overlap' : ''}" data-id="${ev.id}" data-occ="${key(d)}"
             style="top:${top}px;height:${h}px;border-left-color:${ev.color}">
-            <div class="cg-ev-t">${ev.icon} ${escapeHtml(ev.title)}</div>
-            <div class="cg-ev-time muted">${fmtMin(ev.startMin)}–${fmtMin(ev.endMin)}${ev.repeat !== 'none' ? ' · 🔁' : ''}${ev.reminder ? ' · 🔔' : ''}</div>
+            <div class="cg-ev-t">${ev.icon} ${escapeHtml(ev.title)}${STATUS_GLYPH[ev.status] ? ` <span class="cg-st-ic">${STATUS_GLYPH[ev.status]}</span>` : ''}</div>
+            <div class="cg-ev-time muted">${fmtMin(ev.startMin)}–${fmtMin(ev.endMin)}${isSeries(ev) ? ' · 🔁' : ''}${ev.reminder ? ' · 🔔' : ''}</div>
             <div class="cg-ev-resize" data-resize="${ev.id}"></div>
           </div>`;
       }).join('');
@@ -207,6 +275,9 @@
     }
 
     return `<div class="cook-head">🗓 Планировщик · Сетка <span class="muted small">Google-вид</span>
+        <button class="fit-close" id="plannerAssist" title="Помощник планирования">✨</button>
+        <button class="fit-close" id="cgSaveTpl" title="Сохранить день как шаблон">💾</button>
+        <button class="fit-close" id="plannerSet" title="Настройки уведомлений">⚙</button>
         <button class="fit-close" id="plannerTpls" title="Шаблоны дня">🧩</button>
         <button class="fit-close" id="plannerStats" title="Анализ выполнения">📊</button>
         <button class="fit-close" id="plannerMonth" title="Календарь на месяц">📅</button>
@@ -299,6 +370,8 @@
     e.preventDefault();
     const startY = e.clientY, startX = e.clientX;
     const orig = { startMin: ev.startMin, endMin: ev.endMin, date: ev.date };
+    const colEl = card && card.closest('.cg-col');
+    const occDate = (card && card.dataset.occ) || (colEl && colEl.dataset.date) || ev.date;
     let moved = false;
 
     function onMove(mv) {
@@ -330,13 +403,37 @@
     function onUp() {
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerup', onUp);
-      if (moved) {
-        syncV1(ev, false);
+      if (!moved) {
+        openEditor(ev, null, null, occDate);
+        return;
+      }
+      if (isSeries(ev)) {
+        // перенос/resize вхождения серии → «только этот день»: исключение + копия,
+        // сама серия не меняется (ТЗ §10: правка одного vs серии)
+        const newDate = ev.date, newStart = ev.startMin, newEnd = ev.endMin;
+        ev.date = orig.date; ev.startMin = orig.startMin; ev.endMin = orig.endMin;
+        const r = repeatObj(ev);
+        if (r.exdates.indexOf(occDate) < 0) r.exdates.push(occDate);
+        ev.repeat = r;
+        const copy = {
+          id: 'ev-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+          seriesId: ev.id,
+          type: ev.type || 'event', title: ev.title, icon: ev.icon, desc: ev.desc || '',
+          actionId: ev.actionId || null, params: Object.assign({}, ev.params || {}),
+          date: newDate, startMin: newStart, endMin: newEnd, durationMin: newEnd - newStart,
+          category: ev.category, priority: ev.priority, status: 'planned',
+          repeat: repeatNone(), reminder: ev.reminder, color: ev.color, source: ev.source || 'custom',
+          actual: { startedAt: null, endedAt: null, result: null },
+        };
+        state.events.push(copy);
+        syncV1(copy, false);
         save();
         Planner.render();
-      } else {
-        openEditor(ev);
+        return;
       }
+      syncV1(ev, false);
+      save();
+      Planner.render();
     }
     document.addEventListener('pointermove', onMove);
     document.addEventListener('pointerup', onUp);
@@ -344,10 +441,11 @@
   function clampMin(m) { return Math.min(Math.max(m, H0 * 60), H1 * 60 - 30); }
 
   /* ---------- редактор события ---------- */
-  let editing = null, pickedColor = COLORS[0];
+  let editing = null, pickedColor = COLORS[0], editingOcc = null;
 
-  function openEditor(ev, date, startMin) {
+  function openEditor(ev, date, startMin, occDate) {
     editing = ev || null;
+    editingOcc = occDate || (ev && ev.date) || date || null;
     pickedColor = (ev && ev.color) || COLORS[0];
     const dlg = ensureDialog();
     const e = ev || {
@@ -357,19 +455,38 @@
     };
     dlg.querySelector('#evTitle').value = e.title;
     dlg.querySelector('#evDesc').value = e.desc || '';
-    dlg.querySelector('#evDate').value = toDateInput(e.date);
+    dlg.querySelector('#evDate').value = toDateInput(ev && isSeries(ev) ? editingOcc : e.date);
     dlg.querySelector('#evStart').value = fmtMin(e.startMin);
     dlg.querySelector('#evEnd').value = fmtMin(e.endMin);
     dlg.querySelector('#evCategory').value = e.category || 'free';
     dlg.querySelector('#evPriority').value = e.priority || 'normal';
     dlg.querySelector('#evStatus').value = e.status || 'planned';
-    dlg.querySelector('#evRepeat').value = e.repeat || 'none';
-    dlg.querySelector('#evReminder').checked = !!e.reminder;
+    // Этап 6: повторы-серии
+    const r = repeatObj(e);
+    dlg.querySelector('#evRepeat').value = r.freq;
+    dlg.querySelector('#evRepeatEvery').value = r.every || 1;
+    dlg.querySelector('#evRepeatUntil').value = r.until ? toDateInput(r.until) : '';
+    dlg.querySelectorAll('.rp-day').forEach(b => {
+      b.classList.toggle('on', r.days.indexOf(+b.dataset.day) >= 0);
+    });
+    syncRepeatUI(dlg);
+    const series = !!(ev && isSeries(ev));
+    dlg.querySelector('#evScopeRow').style.display = series ? '' : 'none';
+    if (series) dlg.querySelector('#evScope').value = 'series';
+    dlg.querySelector('#evDelete').style.display = (ev && !series) ? '' : 'none';
+    dlg.querySelector('#evDelOne').style.display = series ? '' : 'none';
+    dlg.querySelector('#evDelSeries').style.display = series ? '' : 'none';
+    // Этап 7: напоминание за N минут (старое «галочка» = за 10 минут)
+    const rMin = (e.reminderMin != null) ? e.reminderMin : (e.reminder ? 10 : null);
+    const rSel = dlg.querySelector('#evRemindMin');
+    if (rMin == null) rSel.value = '';
+    else if ([0, 5, 10, 15, 30].indexOf(rMin) >= 0) rSel.value = String(rMin);
+    else { rSel.value = 'custom'; dlg.querySelector('#evRemindCustom').value = rMin; }
+    syncRemindUI(dlg);
     dlg.querySelector('#evIcon').value = ICONS.includes(e.icon) ? e.icon : '📌';
     dlg.querySelectorAll('.cg-swatch').forEach(s => {
       s.classList.toggle('on', s.dataset.color === pickedColor);
     });
-    dlg.querySelector('#evDelete').style.display = ev ? '' : 'none';
     // Этап 4: тип, действие, длительность, параметры
     dlg.querySelector('#evType').value = e.type || 'event';
     dlg.querySelector('#evAction').value = e.actionId || '';
@@ -445,14 +562,42 @@
         </div>
         <div class="cg-row2">
           <div><label class="cg-lbl">Статус</label><select id="evStatus" class="cg-input">
-            <option value="planned">Запланировано</option><option value="doing">В процессе</option>
-            <option value="done">Выполнено</option><option value="postponed">Отложено</option><option value="cancelled">Отменено</option>
+            <option value="planned">Запланирована</option><option value="waiting">Ожидает</option>
+            <option value="doing">Выполняется</option><option value="done">Готова</option>
+            <option value="missed">Пропущена</option><option value="postponed">Перенесена</option>
+            <option value="cancelled">Отменена</option><option value="conflict">Ждёт решения</option>
+            <option value="unconfirmed">Не подтверждена</option>
           </select></div>
           <div><label class="cg-lbl">Повторение</label><select id="evRepeat" class="cg-input">
-            <option value="none">Нет</option><option value="daily">Ежедневно</option><option value="weekly">Еженедельно</option>
+            <option value="none">Нет</option><option value="daily">Ежедневно</option>
+            <option value="weekdays">Будни (пн–пт)</option><option value="weekends">Выходные (сб–вс)</option>
+            <option value="weekly">Еженедельно</option><option value="monthly">Ежемесячно</option>
+            <option value="custom">Свои дни недели</option>
           </select></div>
         </div>
-        <label class="cg-check"><input type="checkbox" id="evReminder"> 🔔 Напоминание</label>
+        <div class="cg-row2" id="evRepeatRow2">
+          <div><label class="cg-lbl">Каждые N</label><input id="evRepeatEvery" class="cg-input" type="number" min="1" max="30" value="1"></div>
+          <div><label class="cg-lbl">До (дата)</label><input id="evRepeatUntil" class="cg-input" type="date"></div>
+        </div>
+        <div class="rp-days" id="evRepeatDays"><span class="muted small">Дни:</span>${[[1, 'пн'], [2, 'вт'], [3, 'ср'], [4, 'чт'], [5, 'пт'], [6, 'сб'], [0, 'вс']].map(([d, n]) => `<button type="button" class="rp-day" data-day="${d}">${n}</button>`).join('')}</div>
+        <div class="cg-row2" id="evScopeRow" style="display:none">
+          <div><label class="cg-lbl">Применить к</label><select id="evScope" class="cg-input">
+            <option value="series">Всей серии</option><option value="one">Только этому дню</option>
+          </select></div>
+          <div></div>
+        </div>
+        <div class="cg-row2">
+          <div><label class="cg-lbl">Напоминание</label><select id="evRemindMin" class="cg-input">
+            <option value="">Нет</option>
+            <option value="0">В момент начала</option>
+            <option value="5">За 5 минут</option>
+            <option value="10">За 10 минут</option>
+            <option value="15">За 15 минут</option>
+            <option value="30">За 30 минут</option>
+            <option value="custom">Своё…</option>
+          </select></div>
+          <div id="evRemindCustomWrap" style="display:none"><label class="cg-lbl">За N минут</label><input id="evRemindCustom" class="cg-input" type="number" min="1" max="180" value="10"></div>
+        </div>
         <div class="cg-row2">
           <div><label class="cg-lbl">Цвет</label>
             <div class="cg-swatches">${COLORS.map(c => `<button class="cg-swatch" data-color="${c}" style="background:${c}"></button>`).join('')}</div>
@@ -462,6 +607,8 @@
           <button class="btn-main" id="evSave">💾 Сохранить</button>
           <button class="btn-ghost" id="evRun" style="display:none">▶ Выполнить</button>
           <button class="btn-ghost" id="evDelete">🗑 Удалить</button>
+          <button class="btn-ghost" id="evDelOne" style="display:none">🗑 Этот день</button>
+          <button class="btn-ghost" id="evDelSeries" style="display:none">🗑 Всю серию</button>
         </div>
       </div>`;
     document.body.appendChild(dlg);
@@ -474,9 +621,34 @@
         pickedColor = sw.dataset.color;
         dlg.querySelectorAll('.cg-swatch').forEach(s => s.classList.toggle('on', s === sw));
       }
+      const rd = e.target.closest('.rp-day');
+      if (rd) rd.classList.toggle('on');
     });
+    dlg.querySelector('#evRepeat').onchange = () => syncRepeatUI(dlg);
+    dlg.querySelector('#evRemindMin').onchange = () => syncRemindUI(dlg);
     dlg.querySelector('#evSave').onclick = () => saveFromDialog(dlg);
     dlg.querySelector('#evDelete').onclick = () => {
+      if (editing) {
+        syncV1(editing, true);
+        state.events = state.events.filter(x => x.id !== editing.id);
+        save();
+      }
+      dlg.classList.remove('on');
+      Planner.render();
+    };
+    // Этап 6: удаление «только этот день» vs «вся серия»
+    dlg.querySelector('#evDelOne').onclick = () => {
+      if (editing) {
+        const r = repeatObj(editing);
+        const occ = editingOcc || editing.date;
+        if (r.exdates.indexOf(occ) < 0) r.exdates.push(occ);
+        editing.repeat = r;
+        save();
+      }
+      dlg.classList.remove('on');
+      Planner.render();
+    };
+    dlg.querySelector('#evDelSeries').onclick = () => {
       if (editing) {
         syncV1(editing, true);
         state.events = state.events.filter(x => x.id !== editing.id);
@@ -592,11 +764,48 @@
       category: dlg.querySelector('#evCategory').value,
       priority: dlg.querySelector('#evPriority').value,
       status,
-      repeat: dlg.querySelector('#evRepeat').value,
-      reminder: dlg.querySelector('#evReminder').checked,
+      repeat: readRepeat(dlg),
+      reminderMin: readRemind(dlg),
+      reminder: readRemind(dlg) != null,
       color: pickedColor,
     };
     data.durationMin = data.endMin - data.startMin;
+    // Заметка не занимает время (ТЗ §2, сценарий S11): без времени и без слота в «Распорядке».
+    if (data.type === 'note') { data.startMin = null; data.endMin = null; data.durationMin = 0; }
+
+    // Этап 6: детектор пересечений — показываем ОБЕ задачи, решение за пользователем.
+    // «Последняя выигрывает» запрещено: оба дела сохранятся, если решите оставить.
+    // Заметки и напоминания не занимают время — конфликтов не бывает (t_plan2.S11).
+    const editingSeries = !!(editing && isSeries(editing));
+    const scopeOne = editingSeries && dlg.querySelector('#evScope').value === 'one';
+    const checkDate = (editingSeries && !scopeOne) ? (editingOcc || data.date) : data.date;
+    const timed = data.type !== 'note' && data.type !== 'reminder';
+    const conflicts = (editing && editing.source === 'v1' || !timed) ? [] : findConflicts(data, checkDate, editing ? editing.id : null);
+    if (conflicts.length && !dlg._ccOk) { showConflictDlg(dlg, data, conflicts); return; }
+    dlg._ccOk = false;
+
+    // правка «только этому дню» (Этап 6): исключение серии + отдельное событие
+    if (scopeOne) {
+      const base = editing;
+      const r = repeatObj(base);
+      const occ = editingOcc || base.date;
+      if (r.exdates.indexOf(occ) < 0) r.exdates.push(occ);
+      base.repeat = r;
+      const copy = Object.assign({}, data, {
+        id: 'ev-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+        seriesId: base.id, repeat: repeatNone(), source: 'custom',
+        actual: { startedAt: null, endedAt: null, result: null },
+      });
+      state.events.push(copy);
+      syncV1(copy, false);
+      save();
+      dlg.classList.remove('on');
+      if (status === 'done') rewardDone(copy);
+      Planner.render();
+      return;
+    }
+    if (editingSeries) data.date = editing.date; // якорь серии не двигаем (правим всю серию)
+
     if (editing) {
       Object.assign(editing, data);
     } else {
@@ -609,6 +818,81 @@
     dlg.classList.remove('on');
     if (status === 'done') rewardDone(editing);
     Planner.render();
+  }
+
+  /* ---------- Этап 6: повторы, пересечения, диалог конфликта ---------- */
+  function syncRepeatUI(dlg) {
+    const freq = dlg.querySelector('#evRepeat').value;
+    dlg.querySelector('#evRepeatRow2').style.display = freq === 'none' ? 'none' : '';
+    dlg.querySelector('#evRepeatDays').style.display = freq === 'custom' ? '' : 'none';
+  }
+  function syncRemindUI(dlg) {
+    dlg.querySelector('#evRemindCustomWrap').style.display =
+      dlg.querySelector('#evRemindMin').value === 'custom' ? '' : 'none';
+  }
+  function readRemind(dlg) {
+    const v = dlg.querySelector('#evRemindMin').value;
+    if (v === '') return null;
+    if (v === 'custom') return Math.max(1, Math.min(180, parseInt(dlg.querySelector('#evRemindCustom').value, 10) || 10));
+    return parseInt(v, 10);
+  }
+  function readRepeat(dlg) {
+    const freq = dlg.querySelector('#evRepeat').value;
+    const every = Math.max(1, parseInt(dlg.querySelector('#evRepeatEvery').value, 10) || 1);
+    const untilRaw = dlg.querySelector('#evRepeatUntil').value;
+    const until = untilRaw ? fromDateInput(untilRaw) : null;
+    const days = [];
+    dlg.querySelectorAll('.rp-day.on').forEach(b => days.push(+b.dataset.day));
+    return { freq, every, days, until, exdates: [] };
+  }
+  function findConflicts(data, dateKey, excludeId) {
+    const dObj = dateFromKey(dateKey);
+    return state.events.filter(o => {
+      if (o.id === excludeId) return false;
+      if (o.source === 'v1') return false; // слоты «Распорядка» — фоновый слой
+      const t = o.type || 'event';
+      if (t === 'note' || t === 'reminder') return false;
+      if (!occursOn(o, dateKey, dObj)) return false;
+      return (o.startMin || 0) < (data.endMin || 0) && (data.startMin || 0) < (o.endMin || 0);
+    });
+  }
+  function ensureConflictDlg() {
+    let dlg = document.getElementById('cgConflictDlg');
+    if (dlg) return dlg;
+    dlg = document.createElement('div');
+    dlg.id = 'cgConflictDlg';
+    dlg.innerHTML = `
+      <div class="cc-card">
+        <div class="cc-head">⚠️ Пересечение по времени</div>
+        <div class="cc-both" id="ccList"></div>
+        <div class="muted small">«Последняя выигрывает» запрещено — оба дела сохранятся, если решите оставить.</div>
+        <div class="cc-btns">
+          <button class="btn-main" id="ccForce">Всё равно сохранить</button>
+          <button class="btn-ghost" id="ccShift">Сдвинуть на 30 минут</button>
+          <button class="btn-ghost" id="ccCancel">Отмена</button>
+        </div>
+      </div>`;
+    document.body.appendChild(dlg);
+    return dlg;
+  }
+  function showConflictDlg(srcDlg, data, conflicts) {
+    const dlg = ensureConflictDlg();
+    const rows = conflicts.map(c =>
+      `<div class="cc-row"><span>⏳</span><b>Уже в плане:</b> ${c.icon || '📌'} ${escapeHtml(c.title)} · ${fmtMin(c.startMin)}–${fmtMin(c.endMin)}</div>`);
+    rows.push(`<div class="cc-row"><span>🆕</span><b>Новое:</b> ${data.icon || '📌'} ${escapeHtml(data.title)} · ${fmtMin(data.startMin)}–${fmtMin(data.endMin)}</div>`);
+    dlg.querySelector('#ccList').innerHTML = rows.join('');
+    dlg.querySelector('#ccForce').onclick = () => { dlg.classList.remove('on'); srcDlg._ccOk = true; saveFromDialog(srcDlg); };
+    dlg.querySelector('#ccShift').onclick = () => {
+      dlg.classList.remove('on');
+      const s = parseHM(srcDlg.querySelector('#evStart').value) + 30;
+      const e2 = parseHM(srcDlg.querySelector('#evEnd').value) + 30;
+      srcDlg.querySelector('#evStart').value = fmtMin(Math.min(s, H1 * 60 - 15));
+      srcDlg.querySelector('#evEnd').value = fmtMin(Math.min(e2, H1 * 60));
+      srcDlg.querySelector('#evDurMin').value = e2 - s;
+      saveFromDialog(srcDlg);
+    };
+    dlg.querySelector('#ccCancel').onclick = () => dlg.classList.remove('on');
+    dlg.classList.add('on');
   }
 
   let lastReward = 0;
@@ -665,7 +949,7 @@
     state, load, save, renderBody, bindBody, openEditor,
     eventsFor, createNote, removeEvent, setStatus,
     // для тестов
-    _internal: { syncFromV1, syncV1 },
+    _internal: { syncFromV1, syncV1, occursOn, repeatObj, isSeries },
   };
 
   document.addEventListener('DOMContentLoaded', () => {

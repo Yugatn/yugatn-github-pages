@@ -55,3 +55,9 @@
 .cook-hot{position:relative}
 .cook-hot:after{content:'рецепты';position:absolute;top:-6px;right:-4px;font-size:5.5px;
   background:#ffd166;color:#0b091c;padding:1px 4px;border-radius:5px;letter-spacing:.5px}
+
+/* Кухня+: техника приготовления и подсказки рецептов (docs/PROMPT-FOOD-EXT.md) */
+.cook-tech{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+.cook-tech .pill-s.on{background:#2a3358;border-color:#6ad0ff;color:#dff3ff}
+.recipe-plus{opacity:.75;margin-left:2px}
+.recipe-tech{margin-left:4px;opacity:.9}

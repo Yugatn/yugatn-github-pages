@@ -1,7 +1,7 @@
 /* Service worker: офлайн-кеш и установка как приложение.
    Стратегия: сеть прежде кэша — обновления доходят сразу,
    офлайн работает из кэша. */
-const CACHE = 'pixel-pet-v10';
+const CACHE = 'pixel-pet-v23';
 const FILES = [
   './', './index.html', './styles.css', './rooms.css', './skills.css', './birth.css',
   './strategy.css', './sleep.css', './meditation.css', './life.css', './growth.css',
@@ -24,6 +24,7 @@ const FILES = [
   './calendar-grid.js', './calendar-grid.css',
   './planner-ext.js', './backup.js',
   './planner-actions.js',
+  './planner-schedule.js',
   './housing.js', './housing.css', './data/furniture.json',
   './family.js', './family.css',
 ];

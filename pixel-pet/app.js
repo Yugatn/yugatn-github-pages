@@ -1302,6 +1302,9 @@ function tick() {
   // самостоятельное поведение и подсказки предметов
   if (window.Life) Life.tick();
 
+  // планировщик: питомец сам выполняет дела по расписанию (Этап 5)
+  if (window.PlannerSchedule) PlannerSchedule.tick();
+
   // пассивные эффекты жилища и семьи (ТЗ §18–19)
   if (window.Housing && Housing.applyTick) Housing.applyTick();
   if (window.Family && Family.applyTick) Family.applyTick();

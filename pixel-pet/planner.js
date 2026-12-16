@@ -78,6 +78,18 @@
       const raw = JSON.parse(localStorage.getItem(KEY) || '{}');
       state.plan = raw.plan || {};
     } catch (e) { state.plan = {}; }
+    // 2026-12-14 (пользователь): расписание должно быть ПУСТЫМ изначально.
+    // Одноразовая чистка: дни, залитые шаблоном (filled=true), очищаются —
+    // предзаполненные «Завтрак/Зарядка/…» больше не остаются в сохранении.
+    try {
+      if (!localStorage.getItem('tama_plan_clean_v1')) {
+        Object.values(state.plan).forEach(day => {
+          if (day && day.filled) { day.items = {}; day.filled = false; }
+        });
+        localStorage.setItem('tama_plan_clean_v1', '1');
+        savePlanner();
+      }
+    } catch (e) { /* чистка не должна ронять планер */ }
   }
 
   function savePlanner() {
@@ -303,7 +315,6 @@
     const bd = el('pdBackdrop'); if (bd) bd.classList.add('on');
     const e = el('edgeRight'); if (e) e.classList.add('on');
     document.body.classList.add('planner-docked'); // док-режим на широких экранах (CSS)
-    seed(7);
     render();
   }
 
@@ -349,8 +360,9 @@
   }
 
   const STATUS_LABEL = {
-    planned: 'запланирована', doing: 'выполняется', done: 'выполнена',
-    postponed: 'перенесена', cancelled: 'отменена',
+    planned: 'запланирована', waiting: 'ожидает', doing: 'выполняется', done: 'готова',
+    missed: 'пропущена', postponed: 'перенесена', cancelled: 'отменена',
+    conflict: 'ждёт решения', unconfirmed: 'не подтверждена',
   };
   function fmtHM(m) {
     return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
@@ -478,6 +490,7 @@
       </div>
       <div class="pbar"><b style="width:${c.pct}%"></b></div>
       <div class="pslots">${slots.join('')}</div>
+      ${items.length ? '' : '<div class="muted small center">День пуст — как в календаре. Нажмите «＋» на свободном часе, чтобы добавить своё дело, или «Автошаблон дня».</div>'}
       <div class="cook-actions">
         <button class="btn primary" id="pTemplate">Автошаблон дня</button>
         <button class="btn" id="pTimer">⏱ Таймер</button>
@@ -558,6 +571,18 @@
     if (tp) tp.onclick = () => { if (window.PlannerExt) PlannerExt.openTemplates(); };
     const st = el('plannerStats');
     if (st) st.onclick = () => { if (window.PlannerExt) PlannerExt.openAnalysis(); };
+    const as = el('plannerAssist');
+    if (as) as.onclick = () => { if (window.PlannerExt) PlannerExt.openAssistant(); };
+    const ns = el('plannerSet');
+    if (ns) ns.onclick = () => { if (window.PlannerExt) PlannerExt.openNotifSettings(); };
+    const stp = el('cgSaveTpl');
+    if (stp) stp.onclick = () => {
+      const name = prompt('Название шаблона', 'Мой шаблон');
+      if (name === null) return;
+      const g = window.CalendarGrid;
+      const ok = !!(g && window.PlannerExt && PlannerExt.saveCustomFromDay(name, 0)); // план СЕГОДНЯ
+      if (window.TamaHooks && TamaHooks.toast) TamaHooks.toast(ok ? '✅ День сохранён как шаблон' : '⚠ День пуст — нечего сохранять');
+    };
     body.querySelectorAll('[data-view]').forEach(b => {
       b.onclick = () => { state.view = b.dataset.view; render(); };
     });

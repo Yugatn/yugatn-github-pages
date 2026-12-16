@@ -259,7 +259,6 @@
   }
 
   function openCalendar() {
-    if (window.Planner) Planner.seed(7);
     st.cal.month = st.cal.month || new Date();
     el('calendarOverlay').classList.add('on');
     renderCalendar();
@@ -493,7 +492,6 @@
   function render() {
     const pet = H().getPet();
     if (!pet) return;
-    if (window.Planner) Planner.seed(3);
     const c = ensureCare(pet);
 
     // подсказки

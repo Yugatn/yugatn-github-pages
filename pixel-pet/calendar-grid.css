@@ -67,10 +67,21 @@
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .cg-ev-time { font-size: 6.5px; line-height: 1.4; }
-.cg-ev.st-done { opacity: 0.55; }
+.cg-ev.st-done { opacity: 0.55; background: rgba(30, 74, 48, 0.92); }
 .cg-ev.st-done .cg-ev-t { text-decoration: line-through; }
-.cg-ev.st-doing { box-shadow: 0 0 0 2px rgba(255, 207, 92, 0.5); }
+.cg-ev.st-doing { box-shadow: 0 0 0 2px rgba(255, 207, 92, 0.85); animation: psPulse 1.6s ease-in-out infinite; }
 .cg-ev.st-cancelled { opacity: 0.35; }
+.cg-ev.st-waiting { opacity: 0.85; border-style: dashed; background: rgba(64, 56, 40, 0.92); }
+.cg-ev.st-missed { opacity: 0.45; background: rgba(74, 48, 42, 0.92); }
+.cg-ev.st-missed .cg-ev-t { text-decoration: line-through; }
+.cg-ev.st-postponed { border-left-color: #f5a623 !important; background: rgba(70, 56, 30, 0.92); }
+.cg-ev.st-conflict { opacity: 0.95; box-shadow: 0 0 0 2px rgba(255, 93, 96, 0.9); background: rgba(86, 34, 44, 0.92); }
+.cg-ev.st-unconfirmed { opacity: 0.7; border-style: dashed; background: rgba(40, 52, 78, 0.92); }
+.cg-st-ic { font-size: 7px; opacity: 0.95; }
+@keyframes psPulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(255, 207, 92, 0.85); }
+  50% { box-shadow: 0 0 0 4px rgba(255, 207, 92, 0.35); }
+}
 .cg-ev.now { box-shadow: 0 0 0 2px rgba(255, 93, 96, 0.8); }
 .cg-ev-resize {
   position: absolute; left: 0; right: 0; bottom: 0; height: 10px;
@@ -121,3 +132,56 @@
 .cg-dlg-btns .btn-ghost {
   background: transparent; color: var(--bad, #ff8fa3); border: 2px solid var(--bad, #ff8fa3);
 }
+
+/* ===== Этап 6: серии, пересечения, конфликт-диалог, помощник ===== */
+.cg-ev.overlap { outline: 2px dashed #ffa14e; outline-offset: -2px; }
+.rp-days { display: flex; gap: 4px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
+.rp-day {
+  min-width: 34px; height: 28px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line, #d8d4ec); background: #fff; font-size: 12px;
+}
+.rp-day.on { background: var(--accent2, #8ee6ff); border-color: var(--accent2, #8ee6ff); }
+
+#cgConflictDlg {
+  position: fixed; inset: 0; display: none; z-index: 97;
+  background: rgba(20, 14, 40, 0.55); align-items: center; justify-content: center;
+}
+#cgConflictDlg.on { display: flex; }
+#cgConflictDlg .cc-card {
+  width: min(420px, 92vw); background: #fff; color: #2c2350;
+  border-radius: 16px; padding: 16px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+}
+#cgConflictDlg .cc-head { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+#cgConflictDlg .cc-both { font-size: 12.5px; margin: 6px 0 10px; }
+#cgConflictDlg .cc-row { display: flex; gap: 6px; align-items: baseline; margin: 4px 0; }
+#cgConflictDlg .cc-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+#cgConflictDlg .cc-btns button { min-height: 40px; flex: 1 1 45%; }
+
+/* карточки помощника */
+.as-card {
+  border: 1px solid var(--line, #d8d4ec); border-radius: 12px;
+  padding: 10px; margin: 8px 0; background: #fff;
+}
+.as-t { margin-bottom: 4px; }
+.as-btns { display: flex; gap: 6px; margin-top: 8px; }
+.as-btns button { min-height: 38px; flex: 1; }
+
+/* ===== Этап 7: индикатор напоминаний на кнопке панели ===== */
+.has-remind::after {
+  content: '⏰'; position: absolute; top: -2px; right: -2px;
+  font-size: 11px; line-height: 1; filter: drop-shadow(0 1px 2px rgba(0,0,0,.4));
+}
+.has-remind { position: relative; }
+
+/* ===== Этап 8: план-факт (статистика без давления) ===== */
+.pf-row { display: flex; align-items: center; gap: 8px; margin: 3px 0; font-size: 12px; }
+.pf-row .pf-name { flex: 0 0 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-row .pf-bar { flex: 1; height: 12px; background: #f0eef8; border-radius: 6px; position: relative; }
+.pf-row .pf-bar i { position: absolute; left: 0; border-radius: 4px; }
+.pf-row .pf-bar i.plan { top: 0; height: 12px; background: #d8d4ec; }
+.pf-row .pf-bar i.fact { top: 3px; height: 6px; background: #7fd4ff; }
+.pf-row .pf-val { flex: 0 0 68px; text-align: right; color: #555; }
+.pf-sum { font-size: 13px; margin: 4px 0 6px; }
+.pf-bar-big { height: 14px; background: #f0eef8; border-radius: 7px; overflow: hidden; margin: 4px 0 8px; }
+.pf-bar-big i { display: block; height: 100%; background: linear-gradient(90deg, #8ee6ff, #c9a0ff); border-radius: 7px; }
+.chip.an-period.on { background: var(--accent2, #8ee6ff); border-color: var(--accent2, #8ee6ff); }

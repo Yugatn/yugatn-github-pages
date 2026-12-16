@@ -20,7 +20,14 @@
     { id: 'fish',    name: 'Рыба',      icon: '🐟', price: 12, kind: 'protein', nutrition: 14, health: 5 },
     { id: 'sugar',   name: 'Сахар',     icon: '🍬', price: 4,  kind: 'sweet', nutrition: 10, health: -6 },
     { id: 'choco',   name: 'Шоколад',   icon: '🍫', price: 8,  kind: 'sweet', nutrition: 12, health: -7 },
-    { id: 'cake',    name: 'Тортик',    icon: '🍰', price: 11, kind: 'sweet', nutrition: 18, health: -10 },
+    { id: 'cake',    name: 'Тортик',     icon: '🍰', price: 11, kind: 'sweet', nutrition: 18, health: -10 },
+    // === Кухня+: каши, салаты, добавки (docs/PROMPT-FOOD-EXT.md) ===
+    { id: 'buckwheat', name: 'Гречка',   icon: '🌾', price: 5,  kind: 'carb',  nutrition: 13, health: 2 },
+    { id: 'hercules',  name: 'Геркулес', icon: '🥣', price: 5,  kind: 'carb',  nutrition: 12, health: 2 },
+    { id: 'honey',     name: 'Мёд',      icon: '🍯', price: 7,  kind: 'sweet', nutrition: 9,  health: 2 },
+    { id: 'butter',    name: 'Масло',    icon: '🧈', price: 5,  kind: 'fat',   nutrition: 8,  health: -1 },
+    { id: 'greens',    name: 'Зелень',   icon: '🌿', price: 4,  kind: 'veg',   nutrition: 5,  health: 3 },
+    { id: 'berries',   name: 'Ягоды',    icon: '🍓', price: 6,  kind: 'veg',   nutrition: 7,  health: 3 },
   ];
 
   const ingById = id => INGREDIENTS.find(i => i.id === id) || null;
@@ -37,13 +44,58 @@
     // вредные
     { id: 'cakeplate',name: 'Тортик к чаю', icon: '🍰', need: ['cake', 'milk'],             hunger: 34, health: -12, mood: 10, taste: 'Сахарный удар', junk: true },
     { id: 'chocobar', name: 'Шоколад',      icon: '🍫', need: ['choco', 'sugar'],           hunger: 18, health: -14, mood: 9,  taste: 'Слишком много сахара', junk: true },
-    { id: 'fruitsalad',name:'Фруктовый салат', icon: '🥣', need: ['fruit', 'milk', 'sugar'], hunger: 22, health: 2, mood: 6, taste: 'Полусладкое' },
+    { id: 'fruitsalad',name:'Фруктовый крем', icon: '🍨', need: ['fruit', 'milk', 'sugar'], hunger: 22, health: 2, mood: 6, taste: 'Полусладкое' },
+    // === Кухня+: каши, салаты, пар (docs/PROMPT-FOOD-EXT.md) ===
+    { id: 'buckwheat', name: 'Гречка',   icon: '🌾', need: ['buckwheat'], tech: ['multicooker', 'stove'],
+      hunger: 24, health: 4, mood: 2, taste: 'Питательная классика' },
+    { id: 'hercules', name: 'Геркулесовая каша', icon: '🥣', base: ['hercules', 'milk'], tech: ['multicooker', 'stove'],
+      hunger: 26, health: 5, mood: 3, taste: 'Тёплая и нежная',
+      addons: {
+        fruit:  { ic: '🍎', nm: 'фруктами', hunger: 4, health: 2, mood: 1 },
+        honey:  { ic: '🍯', nm: 'мёдом',    hunger: 3, health: 1, mood: 3 },
+        butter: { ic: '🧈', nm: 'маслом',   hunger: 5, health: 0, mood: 1 },
+      } },
+    { id: 'vegsalad', name: 'Овощной салат', icon: '🥗', need: ['veg', 'greens'],
+      hunger: 18, health: 8, mood: 3, taste: 'Свежий и хрустящий' },
+    { id: 'frsalad', name: 'Фруктовый салат', icon: '🍓', need: ['fruit', 'berries'],
+      hunger: 20, health: 7, mood: 5, taste: 'Ягодное лето' },
+    { id: 'steamedveg', name: 'Овощи на пару', icon: '♨️', need: ['veg'], tech: ['steam'],
+      hunger: 16, health: 6, mood: 1, taste: 'Нежные и полезные' },
   ];
 
   function matchRecipe(ids) {
     const key = ids.slice().sort().join(',');
-    return RECIPES.find(r => r.need.slice().sort().join(',') === key) || null;
+    // точный набор ингредиентов
+    const exact = RECIPES.find(r => !r.base && r.need.slice().sort().join(',') === key);
+    if (exact) return Object.assign({}, exact, { need: ids.slice() });
+    // база + добавки (геркулес: фрукты/мёд/масло — любые и сразу несколько)
+    for (const cand of RECIPES) {
+      if (!cand.base) continue;
+      if (!cand.base.every(b => ids.indexOf(b) >= 0)) continue;
+      const extra = ids.filter(x => cand.base.indexOf(x) < 0);
+      if (extra.length !== new Set(extra).size) continue;
+      if (!cand.addons || !extra.every(x => cand.addons[x])) continue;
+      const d = Object.assign({}, cand, { need: cand.base.concat(extra) });
+      if (extra.length) {
+        d.name = cand.name + ' с ' + extra.map(x => cand.addons[x].nm).join(', ')
+          .replace(/, ([^,]*)$/, ' и $1');
+      }
+      extra.forEach(x => {
+        const a = cand.addons[x];
+        d.hunger += a.hunger || 0; d.health += a.health || 0; d.mood += a.mood || 0;
+      });
+      return d;
+    }
+    return null;
   }
+
+  /* техника приготовления: плита / мультиварка / на пару */
+  const TECHS = [
+    { id: 'stove',       name: 'Плита',       icon: '🍳' },
+    { id: 'multicooker', name: 'Мультиварка', icon: '🍚' },
+    { id: 'steam',       name: 'На пару',     icon: '♨️' },
+  ];
+  const techById = id => TECHS.find(t => t.id === id) || null;
 
   /* ================= БАЛАНС И ЗДОРОВЬЕ ================= */
   function ensureBalance(pet) {
@@ -117,7 +169,7 @@
   }
 
   /* ================= ГОТОВКА ================= */
-  const cook = { sel: [], open: false };
+  const cook = { sel: [], open: false, tech: 'stove' };
 
   function ensurePantry(pet) {
     if (!pet.pantry) pet.pantry = { bread: 2, egg: 2, milk: 1, veg: 1, fruit: 1, rice: 1, fish: 0, cheese: 0, sugar: 1, choco: 0, cake: 0 };
@@ -155,17 +207,20 @@
       <div class="recipe${guess && guess.id === r.id ? ' hit' : ''}">
         <span class="recipe-ic">${r.icon}</span>
         <span class="recipe-name">${r.name}</span>
-        <span class="recipe-need">${r.need.map(id => ingById(id).icon).join('')}</span>
+        <span class="recipe-need">${(r.base || r.need).map(id => ingById(id).icon).join('')}${r.addons ? `<span class="recipe-plus">＋${Object.keys(r.addons).map(k => r.addons[k].ic).join('')}</span>` : ''}${r.tech ? `<span class="recipe-tech" title="техника: ${r.tech.map(t => techById(t).name).join(' / ')}">${r.tech.map(t => techById(t).icon).join('')}</span>` : ''}</span>
         <span class="recipe-stats${r.junk ? ' junk' : ''}">+${r.hunger}🍽 ${r.health >= 0 ? '+' : ''}${r.health}❤️</span>
       </div>`).join('');
 
     body.innerHTML = `
-      <div class="cook-head">🍳 Кухня <span class="muted small">выберите 2–3 ингредиента</span>
+      <div class="cook-head">🍳 Кухня <span class="muted small">выберите 1–5 ингредиентов</span>
         <button class="fit-close" id="cookX">✕</button></div>
       <div class="cook-picked">${selNames || '<span class="muted small">пока пусто…</span>'}</div>
+      <div class="cook-tech">${TECHS.map(t => `
+        <button class="pill-s${cook.tech === t.id ? ' on' : ''}" data-tech="${t.id}">${t.icon} ${t.name}</button>`).join('')}
+      </div>
       <div class="cook-shelf">${shelf}</div>
       <div class="cook-actions">
-        <button class="btn primary" id="cookGo" ${cook.sel.length < 2 ? 'disabled' : ''}>Готовить</button>
+        <button class="btn primary" id="cookGo" ${cook.sel.length < 1 ? 'disabled' : ''}>Готовить</button>
         <button class="btn" id="cookClear">Сбросить</button>
         <button class="btn" id="cookShop">🛒 Купить продукты</button>
       </div>
@@ -175,11 +230,14 @@
       b.onclick = () => {
         const id = b.dataset.ing;
         if (cook.sel.includes(id)) cook.sel = cook.sel.filter(x => x !== id);
-        else if (cook.sel.length < 3) cook.sel.push(id);
-        else { H().toast('Максимум 3 ингредиента'); return; }
+        else if (cook.sel.length < 5) cook.sel.push(id);
+        else { H().toast('Максимум 5 ингредиентов'); return; }
         H().beep(560, .04);
         renderCook();
       };
+    });
+    body.querySelectorAll('[data-tech]').forEach(b => {
+      b.onclick = () => { cook.tech = b.dataset.tech; H().beep(560, .04); renderCook(); };
     });
     el('cookX').onclick = () => { el('cookOverlay').classList.remove('on'); cook.open = false; };
     el('cookClear').onclick = () => { cook.sel = []; renderCook(); };
@@ -203,8 +261,19 @@
       finishCook(pet, dish, 'Эксперимент удался не полностью — рецепт лучше знать.');
       return;
     }
-    // списываем ингредиенты
+    // техника: понятный отказ без списания продуктов (промт «Кухня+»)
+    if (recipe.tech && recipe.tech.indexOf(cook.tech) < 0) {
+      const need = recipe.tech.map(t => { const tt = techById(t); return tt.icon + ' ' + tt.name; }).join(' или ');
+      H().toast(`«${recipe.name}» — нужна ${need}. Продукты целы.`);
+      return;
+    }
+    // списываем ингредиенты (база + использованные добавки)
     recipe.need.forEach(id => { pn[id] = Math.max(0, pn[id] - 1); });
+    // мультиварка бережёт витамины
+    if (cook.tech === 'multicooker' && recipe.tech && recipe.tech.indexOf('multicooker') >= 0) {
+      recipe.health += 2;
+      recipe.taste = (recipe.taste || '') + '. В мультиварке витамины сохраняются 🍚';
+    }
     finishCook(pet, recipe, recipe.taste);
   }
 
